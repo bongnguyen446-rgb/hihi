@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Mail, LogIn, ShieldCheck, Copy, Check } from 'lucide-react';
+import { Lock, Mail, LogIn, ShieldCheck, Copy, Check, Eye, EyeOff } from 'lucide-react';
 import { FairyBackdrop, ASSET_PATHS } from './FairyBackdrop';
 import { TopAudioBar } from './TopAudioBar';
 import { BrandLogo } from './BrandLogo';
@@ -27,12 +27,13 @@ export const TeacherAuthModal: React.FC<Props> = ({
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedSql, setCopiedSql] = useState(false);
 
   const authSql = unauthorizedEmail
-    ? `insert into public.teacher_profiles (user_id, email, display_name, role)\nselect id, email, 'Giáo viên Tin học', 'teacher'\nfrom auth.users\nwhere email = '${unauthorizedEmail.replace(/'/g, "''")}'\non conflict (user_id) do nothing;`
+    ? `insert into public.teacher_profiles (user_id, email, display_name, role)\nselect id, email, 'Giáo viên Tin học', 'teacher'\nfrom auth.users\nwhere lower(email) = lower('${unauthorizedEmail.replace(/'/g, "''")}')\non conflict (user_id) do nothing;`
     : '';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -145,6 +146,7 @@ export const TeacherAuthModal: React.FC<Props> = ({
                     <input
                       type="email"
                       required
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="giaovien@truong.edu.vn"
@@ -158,18 +160,27 @@ export const TeacherAuthModal: React.FC<Props> = ({
                   <div className="relative">
                     <Lock className="w-5 h-5 text-sky-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
-                      type="password"
+                      type={showPassword ? 'text' : 'password'}
                       required
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full h-12 rounded-2xl bg-sky-50 border-2 border-sky-200 pl-11 pr-4 font-bold text-sky-950 focus:outline-none focus:border-sky-500"
+                      className="w-full h-12 rounded-2xl bg-sky-50 border-2 border-sky-200 pl-11 pr-12 font-bold text-sky-950 focus:outline-none focus:border-sky-500"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-sky-600 hover:text-sky-900 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
                   </div>
                 </div>
 
                 {error && (
-                  <div className="bg-rose-50 border-2 border-rose-300 text-rose-700 font-bold text-xs rounded-2xl px-3.5 py-2 text-center">
+                  <div className="bg-rose-50 border-2 border-rose-300 text-rose-700 font-bold text-xs rounded-2xl px-3.5 py-2.5 text-center leading-relaxed">
                     {error}
                   </div>
                 )}

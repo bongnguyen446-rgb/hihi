@@ -164,14 +164,37 @@ export async function ensureStudentAnonymousAuth() {
   return data.user;
 }
 
+function mapAuthErrorMessage(rawMessage: string): string {
+  const msg = rawMessage.toLowerCase();
+  if (msg.includes('email not confirmed')) {
+    return 'Email chưa được xác thực trên Supabase. Vào Authentication → Users → bật xác thực email (hoặc xóa user tạo lại và tích "Auto Confirm User").';
+  }
+  if (msg.includes('invalid login credentials')) {
+    return 'Supabase báo sai email hoặc mật khẩu (Invalid login credentials). Hãy kiểm tra lại đúng mật khẩu đã đặt trên Supabase, tắt Caps Lock, và kiểm tra đúng Project URL.';
+  }
+  if (msg.includes('invalid api key') || msg.includes('api key')) {
+    return 'Khóa VITE_SUPABASE_PUBLISHABLE_KEY không hợp lệ hoặc không khớp với dự án Supabase.';
+  }
+  if (msg.includes('email logins are disabled') || msg.includes('provider is not enabled')) {
+    return 'Đăng nhập bằng Email đang bị tắt. Vào Supabase → Authentication → Sign In / Providers → bật Email.';
+  }
+  if (msg.includes('failed to fetch') || msg.includes('network')) {
+    return 'Không kết nối được tới máy chủ Supabase. Hãy kiểm tra VITE_SUPABASE_URL và kết nối mạng.';
+  }
+  if (msg.includes('too many requests') || msg.includes('rate limit')) {
+    return 'Bạn thử đăng nhập quá nhiều lần liên tiếp. Vui lòng đợi khoảng 1 phút rồi thử lại.';
+  }
+  return `Không thể đăng nhập: ${rawMessage}`;
+}
+
 export async function signInTeacher(email: string, password: string) {
   const sb = requireClient();
   const { data, error } = await sb.auth.signInWithPassword({
-    email: email.trim(),
+    email: email.trim().toLowerCase(),
     password,
   });
   if (error || !data.user) {
-    throw new Error('Email hoặc mật khẩu giáo viên chưa đúng.');
+    throw new Error(mapAuthErrorMessage(error?.message || 'Unknown error'));
   }
   const authorized = await checkIsAuthorizedTeacher();
   return { user: data.user, authorized };
