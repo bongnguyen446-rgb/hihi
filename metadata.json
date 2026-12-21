@@ -1,0 +1,6 @@
+{
+  "name": "Bé Tinh Mắt – Nhanh Tay",
+  "description": "Trò chơi giáo dục nhiều người chơi dành cho học sinh mầm non 4–6 tuổi trong chương trình School Tour trải nghiệm lớp học Tin học.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
