@@ -4,6 +4,7 @@ import { Trophy, Medal, RotateCcw, PlusCircle } from 'lucide-react';
 import { RoomSnapshot } from '../../shared/gameTypes';
 import { ASSET_PATHS } from './FairyBackdrop';
 import { TopAudioBar } from './TopAudioBar';
+import { BrandLogo } from './BrandLogo';
 import { audioEngine } from '../utils/audioEngine';
 
 interface Props {
@@ -150,6 +151,7 @@ export const TeacherPodium: React.FC<Props> = ({
       {/* Top controls */}
       <div className="flex items-center justify-between gap-4 shrink-0">
         <div className="flex items-center gap-2.5">
+          <BrandLogo size="sm" className="mr-1" />
           <button
             type="button"
             onClick={() => {

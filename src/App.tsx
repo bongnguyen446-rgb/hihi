@@ -40,7 +40,7 @@ const STUDENT_ROOM_STORAGE_KEY = 'btmn_supabase_student_room_v1';
 export default function App() {
   const [role, setRole] = useState<AppRole>('welcome');
   const [muted, setMuted] = useState(false);
-  const [volume, setVolume] = useState(0.72);
+  const [volume, setVolume] = useState(0.85);
   const [showConfigNotice, setShowConfigNotice] = useState(false);
 
   // Supabase authoritative room / round / player state
@@ -136,13 +136,15 @@ export default function App() {
   useEffect(() => {
     const unlock = () => {
       audioEngine.unlock();
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
     };
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('click', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('touchstart', unlock);
       window.removeEventListener('keydown', unlock);
     };
   }, []);
@@ -257,7 +259,10 @@ export default function App() {
       onPlayerUpsert: (player) => {
         setPlayerRows((prev) => {
           const idx = prev.findIndex((p) => p.id === player.id);
-          if (idx === -1) return [...prev, player];
+          if (idx === -1) {
+            audioEngine.playPlayerJoin();
+            return [...prev, player];
+          }
           const next = [...prev];
           next[idx] = player;
           return next;
@@ -329,6 +334,9 @@ export default function App() {
     setMuted((prev) => {
       const next = !prev;
       audioEngine.setMuted(next);
+      if (!next) {
+        audioEngine.playSoundPreview();
+      }
       return next;
     });
   }, []);
@@ -349,35 +357,38 @@ export default function App() {
   const loadOrCreateTeacherRoom = useCallback(async () => {
     setTeacherAuthReady(false);
     setUnauthorizedTeacherEmail(null);
-    const session = await getCurrentSession();
+    try {
+      const session = await getCurrentSession();
 
-    if (!session?.user || session.user.is_anonymous) {
+      if (!session?.user || session.user.is_anonymous) {
+        setTeacherAuthorized(false);
+        return;
+      }
+
+      const authorized = await checkIsAuthorizedTeacher();
+      if (!authorized) {
+        setTeacherAuthorized(false);
+        setUnauthorizedTeacherEmail(session.user.email || 'Tài khoản này');
+        return;
+      }
+
+      setTeacherAuthorized(true);
+      await refreshServerClock();
+      let room = await fetchLatestTeacherRoom();
+      if (!room) {
+        room = await createRoom();
+      }
+      setRoomRow(room);
+      const players = await fetchRoomPlayers(room.id);
+      setPlayerRows(players);
+      if (room.current_round_id) {
+        await hydrateRound(room.current_round_id);
+      }
+    } catch {
       setTeacherAuthorized(false);
+    } finally {
       setTeacherAuthReady(true);
-      return;
     }
-
-    const authorized = await checkIsAuthorizedTeacher();
-    if (!authorized) {
-      setTeacherAuthorized(false);
-      setUnauthorizedTeacherEmail(session.user.email || 'Tài khoản này');
-      setTeacherAuthReady(true);
-      return;
-    }
-
-    setTeacherAuthorized(true);
-    await refreshServerClock();
-    let room = await fetchLatestTeacherRoom();
-    if (!room) {
-      room = await createRoom();
-    }
-    setRoomRow(room);
-    const players = await fetchRoomPlayers(room.id);
-    setPlayerRows(players);
-    if (room.current_round_id) {
-      await hydrateRound(room.current_round_id);
-    }
-    setTeacherAuthReady(true);
   }, [refreshServerClock, hydrateRound]);
 
   const handleSelectRole = async (nextRole: 'student' | 'teacher') => {
@@ -395,6 +406,7 @@ export default function App() {
 
   const handleCreateNewRoom = useCallback(async () => {
     const newRoom = await createRoom();
+    audioEngine.playRoomCreated();
     setRoomRow(newRoom);
     setPlayerRows([]);
     setRoundRow(null);

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { BrandLogo } from './BrandLogo';
 import {
   Play,
   Copy,
@@ -132,6 +133,7 @@ export const TeacherDashboard: React.FC<Props> = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
+            <BrandLogo size="sm" />
             <h1
               className="game-title-stroke font-black text-2xl md:text-3xl text-[#ffe14d] whitespace-nowrap truncate"
               style={{ fontFamily: 'var(--font-display)' }}

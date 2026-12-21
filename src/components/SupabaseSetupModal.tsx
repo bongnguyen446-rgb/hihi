@@ -76,9 +76,16 @@ export const SupabaseSetupModal: React.FC<Props> = ({ open, onClose, roomCode })
               <li>Tạo dự án miễn phí tại <strong>supabase.com</strong>.</li>
               <li>Mở <strong>SQL Editor</strong>, dán toàn bộ file <code className="bg-slate-100 px-1.5 py-0.5 rounded">supabase/schema.sql</code> rồi bấm <strong>Run</strong>.</li>
               <li>Vào <strong>Authentication → Providers → Anonymous Sign-Ins</strong> và bật lên để học sinh vào không cần tài khoản.</li>
-              <li>Tạo tài khoản email/mật khẩu giáo viên tại <strong>Authentication → Users</strong> và thêm vào bảng <code className="bg-slate-100 px-1.5 py-0.5 rounded">teacher_profiles</code>.</li>
+              <li>Tạo tài khoản email/mật khẩu giáo viên tại <strong>Authentication → Users</strong> và cấp quyền trong bảng <code className="bg-slate-100 px-1.5 py-0.5 rounded">teacher_profiles</code> bằng SQL sau:</li>
               <li>Khai báo 2 biến môi trường trên Vercel: <code className="bg-slate-100 px-1.5 py-0.5 rounded">VITE_SUPABASE_URL</code> và <code className="bg-slate-100 px-1.5 py-0.5 rounded">VITE_SUPABASE_PUBLISHABLE_KEY</code>.</li>
             </ol>
+            <div className="bg-slate-900 text-emerald-300 rounded-xl p-3 text-xs font-mono overflow-x-auto">
+              <pre>{`insert into public.teacher_profiles (user_id, email, display_name, role)
+select id, email, 'Giáo viên Tin học', 'teacher'
+from auth.users
+where email = 'giaovien@truong.edu.vn'
+on conflict (user_id) do nothing;`}</pre>
+            </div>
           </div>
         </div>
       </div>

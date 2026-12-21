@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Lock, Mail, LogIn, ShieldCheck, Copy, Check } from 'lucide-react';
 import { FairyBackdrop, ASSET_PATHS } from './FairyBackdrop';
 import { TopAudioBar } from './TopAudioBar';
+import { BrandLogo } from './BrandLogo';
 import { signInTeacher, signOutUser } from '../lib/gameService';
 import { audioEngine } from '../utils/audioEngine';
 
@@ -56,13 +57,16 @@ export const TeacherAuthModal: React.FC<Props> = ({
   return (
     <FairyBackdrop variant="meadow" showParticles dimmed>
       <div className="flex flex-col w-full h-full px-6 py-4">
-        <div className="flex items-center justify-between shrink-0">
-          <h1
-            className="game-title-stroke font-black text-2xl md:text-3xl text-[#ffe14d]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            ĐĂNG NHẬP GIÁO VIÊN
-          </h1>
+        <div className="flex items-center justify-between shrink-0 gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandLogo size="sm" />
+            <h1
+              className="game-title-stroke font-black text-2xl md:text-3xl text-[#ffe14d] whitespace-nowrap truncate"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              ĐĂNG NHẬP GIÁO VIÊN
+            </h1>
+          </div>
           <TopAudioBar
             muted={muted}
             volume={volume}

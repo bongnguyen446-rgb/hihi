@@ -6,6 +6,7 @@ import {
   formatClock,
 } from '../../shared/gameTypes';
 import { TopAudioBar } from './TopAudioBar';
+import { BrandLogo } from './BrandLogo';
 import { audioEngine } from '../utils/audioEngine';
 
 interface Props {
@@ -156,6 +157,9 @@ export const TeacherLeaderboard: React.FC<Props> = ({
 
         if (movedUp || gainedScore) {
           hasAnySurge = true;
+          if (movedUp) {
+            audioEngine.playRankUp();
+          }
           newSurge.set(row.machineNumber, {
             movedUp,
             gainedScore,
@@ -455,7 +459,8 @@ export const TeacherLeaderboard: React.FC<Props> = ({
     <div className="flex flex-col w-full h-full px-4 py-3 md:px-6 md:py-3.5 gap-3 overflow-hidden">
       {/* Gameshow Header Bar */}
       <div className="card-3d-glass rounded-[1.8rem] px-5 py-2 flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <BrandLogo size="sm" />
           <div className="bg-sky-100 px-3.5 py-1 rounded-2xl border-2 border-sky-200 shrink-0">
             <div className="text-[10px] font-extrabold text-sky-600 uppercase leading-none">Mã phòng</div>
             <div

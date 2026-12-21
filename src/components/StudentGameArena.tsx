@@ -61,10 +61,14 @@ export const StudentGameArena: React.FC<Props> = ({
   const [mascotPraise, setMascotPraise] = useState<string | null>(null);
   const localClickedTargetsRef = useRef<Set<string>>(new Set());
   const praiseTimerRef = useRef<number | null>(null);
+  const comboRef = useRef(0);
+  const lastFinalTickRef = useRef<number | null>(null);
 
   // Reset local claimed guard for new rounds and sync with server claimedIds (e.g. reconnect)
   useEffect(() => {
     localClickedTargetsRef.current.clear();
+    comboRef.current = 0;
+    lastFinalTickRef.current = null;
   }, [startedAtMs]);
 
   useEffect(() => {
@@ -102,6 +106,15 @@ export const StudentGameArena: React.FC<Props> = ({
 
   const progressPct = Math.max(0, Math.min(100, (remainingSec / durationSec) * 100));
   const isUrgent = remainingSec <= 10;
+
+  // Playful tick-tock cue for the exciting final 5 seconds
+  useEffect(() => {
+    const whole = Math.ceil(remainingSec);
+    if (whole >= 1 && whole <= 5 && whole !== lastFinalTickRef.current) {
+      lastFinalTickRef.current = whole;
+      audioEngine.playFinalTick();
+    }
+  }, [remainingSec]);
 
   const triggerPraise = (text: string) => {
     setMascotPraise(text);
@@ -141,7 +154,8 @@ export const StudentGameArena: React.FC<Props> = ({
         ...prev,
         { id: burstId, xPct: currX, yPct: currY, text: '+10', praise },
       ]);
-      audioEngine.playCorrect();
+      comboRef.current += 1;
+      audioEngine.playCorrect(comboRef.current);
       audioEngine.speakVi(praise);
       triggerPraise(praise);
 
@@ -164,7 +178,8 @@ export const StudentGameArena: React.FC<Props> = ({
         localClickedTargetsRef.current.delete(item.id);
       }
     } else {
-      // Distractor clicked: gentle playful shake + soft sound, no penalty!
+      // Distractor clicked: gentle playful shake + soft cartoon boing, no penalty!
+      comboRef.current = 0;
       audioEngine.playWrong();
       setShakingIds((prev) => {
         const next = new Map(prev);

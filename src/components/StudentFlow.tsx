@@ -11,6 +11,7 @@ import { FairyBackdrop, ASSET_PATHS } from './FairyBackdrop';
 import { TopAudioBar } from './TopAudioBar';
 import { StudentGameArena } from './StudentGameArena';
 import { FriendBadge, GameArtwork } from './GameArtwork';
+import { BrandLogo } from './BrandLogo';
 import { audioEngine } from '../utils/audioEngine';
 
 interface Props {
@@ -135,7 +136,7 @@ export const StudentFlow: React.FC<Props> = ({
 
     const handleDigit = (d: string) => {
       audioEngine.unlock();
-      audioEngine.playButtonClick();
+      audioEngine.playDigitPop(parseInt(d, 10) || 0);
       if (roomCode.length < 4) {
         setRoomCode((prev) => prev + d);
       }
@@ -159,12 +160,15 @@ export const StudentFlow: React.FC<Props> = ({
         <div className="flex flex-col w-full h-full px-5 py-3.5 md:px-8 md:py-4 gap-3">
           {/* Header */}
           <div className="flex items-center justify-between gap-4 shrink-0">
-            <h1
-              className="game-title-stroke font-black text-2xl md:text-3xl text-[#ffe14d] whitespace-nowrap"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              VÀO LỚP HỌC VUI NHỘN
-            </h1>
+            <div className="flex items-center gap-3 min-w-0">
+              <BrandLogo size="sm" />
+              <h1
+                className="game-title-stroke font-black text-2xl md:text-3xl text-[#ffe14d] whitespace-nowrap truncate"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                VÀO LỚP HỌC VUI NHỘN
+              </h1>
+            </div>
             <TopAudioBar
               muted={muted}
               volume={volume}
@@ -324,17 +328,20 @@ export const StudentFlow: React.FC<Props> = ({
         <div className="flex flex-col w-full h-full px-6 py-4 gap-4">
           {/* Header */}
           <div className="flex items-center justify-between gap-4 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                audioEngine.playButtonClick();
-                onLeaveRoom();
-              }}
-              className="btn-3d-white h-11 px-4 rounded-2xl text-sky-800 font-extrabold text-sm flex items-center gap-1.5"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Đổi tên / phòng</span>
-            </button>
+            <div className="flex items-center gap-3">
+              <BrandLogo size="sm" />
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playButtonClick();
+                  onLeaveRoom();
+                }}
+                className="btn-3d-white h-11 px-4 rounded-2xl text-sky-800 font-extrabold text-sm flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Đổi tên / phòng</span>
+              </button>
+            </div>
 
             <div
               className="bg-white/95 border-[3px] border-sky-200 px-5 py-1.5 rounded-2xl shadow-md font-black text-sky-900 text-lg tabular-nums"
@@ -508,18 +515,21 @@ export const StudentFlow: React.FC<Props> = ({
   return (
     <FairyBackdrop variant="celebration" showParticles>
       <div className="flex flex-col w-full h-full px-6 py-4 gap-4">
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playButtonClick();
-              onLeaveRoom();
-            }}
-            className="btn-3d-white h-11 px-4 rounded-2xl text-sky-800 font-extrabold text-sm flex items-center gap-1.5"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Rời phòng</span>
-          </button>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <BrandLogo size="sm" />
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playButtonClick();
+                onLeaveRoom();
+              }}
+              className="btn-3d-white h-11 px-4 rounded-2xl text-sky-800 font-extrabold text-sm flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Rời phòng</span>
+            </button>
+          </div>
 
           <TopAudioBar
             muted={muted}

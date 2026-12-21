@@ -1,7 +1,8 @@
-import React from 'react';
-import { Volume2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Music } from 'lucide-react';
 import { FairyBackdrop, ASSET_PATHS } from './FairyBackdrop';
 import { TopAudioBar } from './TopAudioBar';
+import { BrandLogo } from './BrandLogo';
 import { audioEngine } from '../utils/audioEngine';
 
 interface Props {
@@ -19,42 +20,56 @@ export const WelcomeScreen: React.FC<Props> = ({
   onVolumeChange,
   onSelectRole,
 }) => {
+  const [musicActive, setMusicActive] = useState(() => audioEngine.isRunning());
+
+  useEffect(() => {
+    return audioEngine.subscribe(setMusicActive);
+  }, []);
+
   const handlePick = (role: 'student' | 'teacher') => {
     audioEngine.unlock();
     audioEngine.playButtonClick();
-    if (role === 'student') {
-      audioEngine.speakVi('Xin chào bé! Bé hãy nhập tên và mã phòng để vào chơi nhé!', { force: true });
-    }
     onSelectRole(role);
+  };
+
+  const handleToggleFunMusic = () => {
+    audioEngine.unlock();
+    if (muted) {
+      onToggleMute();
+    } else {
+      audioEngine.setMusicMode('lobby');
+      audioEngine.playSoundPreview();
+    }
   };
 
   return (
     <FairyBackdrop variant="meadow" showParticles>
       <div className="flex flex-col w-full h-full px-6 py-4 md:px-10 md:py-5">
         {/* Top bar */}
-        <div className="flex items-center justify-between gap-4 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.unlock();
-              audioEngine.playButtonClick();
-              audioEngine.speakVi(
-                'Chào mừng các bé đến với trò chơi Bé Tinh Mắt, Nhanh Tay! Bé hãy nhấn vào hình bạn nhỏ để vào chơi nhé!',
-                { force: true }
-              );
-            }}
-            className="btn-3d-white h-11 px-4 rounded-2xl flex items-center gap-2 text-sky-700 font-extrabold text-sm whitespace-nowrap shrink-0"
-          >
-            <Volume2 className="w-5 h-5 text-orange-500" />
-            <span>Nghe lời chào</span>
-          </button>
+        <div className="flex items-center justify-between gap-3 shrink-0">
+          <BrandLogo size="lg" />
 
-          <TopAudioBar
-            muted={muted}
-            volume={volume}
-            onToggleMute={onToggleMute}
-            onVolumeChange={onVolumeChange}
-          />
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleFunMusic}
+              className={`h-11 px-4 rounded-2xl flex items-center gap-2 font-extrabold text-sm whitespace-nowrap shrink-0 cursor-pointer transition-transform active:translate-y-0.5 ${
+                musicActive && !muted
+                  ? 'btn-3d-white text-emerald-700 border-2 border-emerald-300'
+                  : 'btn-3d-orange text-white animate-pulse'
+              }`}
+            >
+              <Music className={`w-5 h-5 ${musicActive && !muted ? 'text-emerald-500 animate-bounce' : 'text-white'}`} />
+              <span>{musicActive && !muted ? 'Nhạc vui đang phát' : 'Bật nhạc vui!'}</span>
+            </button>
+
+            <TopAudioBar
+              muted={muted}
+              volume={volume}
+              onToggleMute={onToggleMute}
+              onVolumeChange={onVolumeChange}
+            />
+          </div>
         </div>
 
         {/* Main hero composition */}
@@ -71,9 +86,6 @@ export const WelcomeScreen: React.FC<Props> = ({
             >
               BÉ TINH MẮT – NHANH TAY
             </h1>
-            <p className="mt-2 inline-block px-5 py-1.5 rounded-full bg-white/85 text-sky-800 font-extrabold text-base md:text-lg shadow-sm">
-              Trải nghiệm lớp học Tin học vui nhộn · Dành cho bé 4–6 tuổi
-            </p>
           </div>
 
           {/* Mascot + 2 giant role cards */}
