@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  broadcastRoomUpdate,
+  broadcastScoreNudge,
   buildRoomSnapshot,
   buildScheduleFromRound,
   checkIsAuthorizedTeacher,
   createRoom,
   endRound,
   fetchLatestTeacherRoom,
+  fetchRoomById,
   fetchRoomPlayers,
   fetchRoundById,
   fetchServerClockOffsetMs,
@@ -87,6 +90,8 @@ export default function App() {
 
   const endedAnnouncedForRoundRef = useRef<string | null>(null);
   const teacherAutoEndedRoundRef = useRef<string | null>(null);
+  const studentLastRoundIdRef = useRef<string | null>(null);
+  const studentLastStatusRef = useRef<DbRoomRow['status']>('LOBBY');
 
   const snapshot = useMemo(() => {
     if (!roomRow) return null;
@@ -120,6 +125,65 @@ export default function App() {
     setSchedule(built.items);
     setTotalTargets(built.totalTargets);
   }, []);
+
+  // Auto-hydrate round schedule whenever roomRow references a round not yet loaded locally
+  useEffect(() => {
+    if (!isSupabaseConfigured || !roomRow?.current_round_id) return;
+    if (roundRow?.id === roomRow.current_round_id && schedule.length > 0) return;
+    hydrateRound(roomRow.current_round_id);
+  }, [roomRow?.current_round_id, roundRow?.id, schedule.length, hydrateRound]);
+
+  // Unified student room state updater (handles Realtime postgres_changes, Broadcast, and fallback polling safely)
+  const applyStudentRoomUpdate = useCallback(
+    async (updated: DbRoomRow) => {
+      const prevStatus = studentLastStatusRef.current;
+      const prevRoundId = studentLastRoundIdRef.current;
+      studentLastStatusRef.current = updated.status;
+      setRoomRow((curr) => {
+        if (
+          curr &&
+          curr.id === updated.id &&
+          curr.status === updated.status &&
+          curr.round_number === updated.round_number &&
+          curr.current_round_id === updated.current_round_id &&
+          curr.started_at === updated.started_at &&
+          curr.ends_at === updated.ends_at &&
+          curr.duration_sec === updated.duration_sec &&
+          curr.object_count === updated.object_count &&
+          curr.speed === updated.speed &&
+          curr.difficulty === updated.difficulty
+        ) {
+          return curr;
+        }
+        return updated;
+      });
+
+      const isNewRound =
+        Boolean(updated.current_round_id) &&
+        updated.current_round_id !== prevRoundId &&
+        (updated.status === 'COUNTDOWN' || updated.status === 'PLAYING');
+
+      if (isNewRound && updated.current_round_id) {
+        studentLastRoundIdRef.current = updated.current_round_id;
+        setClaimedIds(new Set());
+        setStudentScore(0);
+        setStudentCorrect(0);
+        await refreshServerClock();
+        await hydrateRound(updated.current_round_id);
+      } else if (updated.status === 'LOBBY' && prevStatus !== 'LOBBY') {
+        studentLastRoundIdRef.current = null;
+        setRoundRow(null);
+        setSchedule([]);
+        setTotalTargets(0);
+        setClaimedIds(new Set());
+        setStudentScore(0);
+        setStudentCorrect(0);
+        const friends = await fetchRoomPlayers(updated.id);
+        setPlayerRows(friends);
+      }
+    },
+    [refreshServerClock, hydrateRound]
+  );
 
   // Initial URL ?room=XXXX check & audio unlock
   useEffect(() => {
@@ -221,10 +285,15 @@ export default function App() {
       audioEngine.playVictoryFanfare();
       if (role === 'teacher') {
         audioEngine.speakVi('Chúc mừng các siêu nhí công nghệ!', { force: true });
+        // Fetch final authoritative leaderboard immediately and once more after 1.2s for last in-flight clicks
+        fetchRoomPlayers(roomRow.id).then(setPlayerRows).catch(() => {});
+        window.setTimeout(() => {
+          fetchRoomPlayers(roomRow.id).then(setPlayerRows).catch(() => {});
+        }, 1200);
         // Teacher commits authoritative ENDED status to DB once so late joiners see ENDED
         if (roomRow.status !== 'ENDED' && teacherAutoEndedRoundRef.current !== roundKey) {
           teacherAutoEndedRoundRef.current = roundKey;
-          endRound(roomRow.id).catch(() => {});
+          endRound(roomRow.id).then((updated) => broadcastRoomUpdate(updated)).catch(() => {});
         }
       } else if (role === 'student') {
         audioEngine.speakVi('Chúc mừng bé! Bé là siêu nhí công nghệ!', { force: true });
@@ -246,13 +315,24 @@ export default function App() {
   }, [snapshot?.phase, remainingSec <= 10, role]);
 
   // ---- SUPABASE REALTIME: TEACHER SUBSCRIPTION (rooms + all 25 players) ----
+  // Keep channel stable across rounds (do NOT re-subscribe when current_round_id changes!)
   useEffect(() => {
     if (role !== 'teacher' || !roomRow?.id || !isSupabaseConfigured) return;
 
-    const unsubscribe = subscribeTeacherRoom(roomRow.id, {
+    const roomId = roomRow.id;
+    let nudgeTimer: number | null = null;
+    const refreshPlayers = () => {
+      fetchRoomPlayers(roomId)
+        .then((latest) => {
+          setPlayerRows(latest);
+        })
+        .catch(() => {});
+    };
+
+    const unsubscribe = subscribeTeacherRoom(roomId, {
       onRoomChange: (updated) => {
         setRoomRow(updated);
-        if (updated.current_round_id !== roomRow.current_round_id) {
+        if (updated.current_round_id) {
           hydrateRound(updated.current_round_id);
         }
       },
@@ -271,38 +351,95 @@ export default function App() {
       onPlayerDelete: (playerId) => {
         setPlayerRows((prev) => prev.filter((p) => p.id !== playerId));
       },
+      onScoreNudge: () => {
+        // Throttled authoritative refetch from PostgreSQL when a student scores
+        if (nudgeTimer !== null) return;
+        nudgeTimer = window.setTimeout(() => {
+          nudgeTimer = null;
+          refreshPlayers();
+        }, 180);
+      },
     });
 
-    return unsubscribe;
-  }, [role, roomRow?.id, roomRow?.current_round_id, hydrateRound]);
+    return () => {
+      if (nudgeTimer !== null) window.clearTimeout(nudgeTimer);
+      unsubscribe();
+    };
+  }, [role, roomRow?.id, hydrateRound]);
 
-  // ---- SUPABASE REALTIME: STUDENT SUBSCRIPTION (QUOTA OPTIMIZED!) ----
+  // Reliable teacher leaderboard fallback sync so scores always jump live & match final podium even if Realtime drops
+  useEffect(() => {
+    if (role !== 'teacher' || !roomRow?.id || !isSupabaseConfigured) return;
+    const roomId = roomRow.id;
+    const intervalMs =
+      effectivePhase === 'PLAYING' || effectivePhase === 'COUNTDOWN' ? 1000 :
+      effectivePhase === 'LOBBY' ? 1500 :
+      3000;
+
+    let cancelled = false;
+    const syncLeaderboard = async () => {
+      if (cancelled) return;
+      const latestPlayers = await fetchRoomPlayers(roomId);
+      if (cancelled) return;
+      setPlayerRows((prev) => {
+        if (
+          prev.length === latestPlayers.length &&
+          prev.every((p, idx) => {
+            const np = latestPlayers[idx];
+            return (
+              np &&
+              p.id === np.id &&
+              p.score === np.score &&
+              p.correct_count === np.correct_count &&
+              p.wrong_count === np.wrong_count &&
+              p.is_connected === np.is_connected &&
+              p.display_name === np.display_name
+            );
+          })
+        ) {
+          return prev;
+        }
+        // Play join chime if a new student appeared via fallback poll
+        if (latestPlayers.length > prev.length) {
+          audioEngine.playPlayerJoin();
+        }
+        return latestPlayers;
+      });
+    };
+
+    syncLeaderboard();
+    const timer = window.setInterval(syncLeaderboard, intervalMs);
+    const onWake = () => {
+      if (document.visibilityState === 'visible') {
+        syncLeaderboard();
+      }
+    };
+    window.addEventListener('focus', onWake);
+    document.addEventListener('visibilitychange', onWake);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onWake);
+      document.removeEventListener('visibilitychange', onWake);
+    };
+  }, [role, roomRow?.id, effectivePhase]);
+
+  // ---- SUPABASE REALTIME: STUDENT SUBSCRIPTION (QUOTA OPTIMIZED + BROADCAST!) ----
   // Students subscribe to `players` ONLY while in LOBBY.
-  // During COUNTDOWN/PLAYING they subscribe ONLY to the 1-row `rooms` status change!
+  // During COUNTDOWN/PLAYING they subscribe ONLY to the 1-row `rooms` status + instant Broadcast signal!
   const studentSubscribeFriends = roomRow?.status === 'LOBBY';
   useEffect(() => {
     if (role !== 'student' || !studentJoined || !roomRow?.id || !isSupabaseConfigured) return;
 
-    const unsubscribe = subscribeStudentRoom(roomRow.id, studentSubscribeFriends, {
-      onRoomChange: async (updated) => {
-        const prevStatus = roomRow.status;
-        setRoomRow(updated);
+    studentLastStatusRef.current = roomRow.status;
+    if (roomRow.current_round_id) {
+      studentLastRoundIdRef.current = roomRow.current_round_id;
+    }
 
-        if (updated.status === 'COUNTDOWN' && updated.current_round_id) {
-          await refreshServerClock();
-          setClaimedIds(new Set());
-          setStudentScore(0);
-          setStudentCorrect(0);
-          await hydrateRound(updated.current_round_id);
-        } else if (updated.status === 'LOBBY' && prevStatus !== 'LOBBY') {
-          setRoundRow(null);
-          setSchedule([]);
-          setClaimedIds(new Set());
-          setStudentScore(0);
-          setStudentCorrect(0);
-          const friends = await fetchRoomPlayers(updated.id);
-          setPlayerRows(friends);
-        }
+    const unsubscribe = subscribeStudentRoom(roomRow.id, studentSubscribeFriends, {
+      onRoomChange: (updated) => {
+        applyStudentRoomUpdate(updated);
       },
       onPlayerUpsert: (player) => {
         setPlayerRows((prev) => {
@@ -323,11 +460,45 @@ export default function App() {
     role,
     studentJoined,
     roomRow?.id,
-    roomRow?.status,
     studentSubscribeFriends,
-    hydrateRound,
-    refreshServerClock,
+    applyStudentRoomUpdate,
   ]);
+
+  // Lightweight fallback sync poll for students so Start/End/Replay never stalls even if Realtime drops on school Wi-Fi
+  useEffect(() => {
+    if (role !== 'student' || !studentJoined || !roomRow?.id || !isSupabaseConfigured) return;
+
+    const roomId = roomRow.id;
+    const intervalMs =
+      roomRow.status === 'LOBBY' ? 1200 :
+      roomRow.status === 'ENDED' ? 2000 :
+      4000;
+
+    let cancelled = false;
+    const checkLatestRoom = async () => {
+      if (cancelled) return;
+      const latest = await fetchRoomById(roomId);
+      if (!cancelled && latest) {
+        await applyStudentRoomUpdate(latest);
+      }
+    };
+
+    const timer = window.setInterval(checkLatestRoom, intervalMs);
+    const onWake = () => {
+      if (document.visibilityState === 'visible') {
+        checkLatestRoom();
+      }
+    };
+    window.addEventListener('focus', onWake);
+    document.addEventListener('visibilitychange', onWake);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onWake);
+      document.removeEventListener('visibilitychange', onWake);
+    };
+  }, [role, studentJoined, roomRow?.id, roomRow?.status, applyStudentRoomUpdate]);
 
   // ---- AUDIO HANDLERS ----
   const handleToggleMute = useCallback(() => {
@@ -437,6 +608,7 @@ export default function App() {
     const res = await startRound(roomRow);
     setRoomRow(res.room);
     setRoundRow(res.round);
+    broadcastRoomUpdate(res.room);
     setPlayerRows((prev) =>
       prev.map((p) => ({ ...p, score: 0, correct_count: 0, wrong_count: 0 }))
     );
@@ -451,12 +623,14 @@ export default function App() {
     if (!roomRow) return;
     const updated = await endRound(roomRow.id);
     setRoomRow(updated);
+    broadcastRoomUpdate(updated);
   }, [roomRow]);
 
   const handleReplayRound = useCallback(async () => {
     if (!roomRow) return;
     const updated = await replayRound(roomRow.id);
     setRoomRow(updated);
+    broadcastRoomUpdate(updated);
     setRoundRow(null);
     setSchedule([]);
     setTotalTargets(0);
@@ -568,6 +742,9 @@ export default function App() {
             next.add(itemId);
             return next;
           });
+        }
+        if (ack.accepted) {
+          broadcastScoreNudge(roomRow.id);
         }
       }
       return ack;

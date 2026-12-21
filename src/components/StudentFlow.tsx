@@ -489,6 +489,25 @@ export const StudentFlow: React.FC<Props> = ({
 
   // ---- VIEW 4: ACTIVE GAMEPLAY ----
   if (snapshot.phase === 'PLAYING' && snapshot.startedAtMs) {
+    if (schedule.length === 0) {
+      return (
+        <FairyBackdrop variant="meadow" showParticles>
+          <div className="w-full h-full flex flex-col items-center justify-center gap-4">
+            <div className="card-3d-glass px-8 py-6 rounded-[2rem] text-center">
+              <div
+                className="text-3xl font-black text-sky-900 animate-pulse"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Đang mở trò chơi...
+              </div>
+              <p className="mt-1 text-base font-bold text-sky-700">
+                Bé chờ xíu nhé!
+              </p>
+            </div>
+          </div>
+        </FairyBackdrop>
+      );
+    }
     return (
       <FairyBackdrop variant="meadow" showParticles={false}>
         <StudentGameArena

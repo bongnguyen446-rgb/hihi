@@ -161,6 +161,12 @@ export async function ensureStudentAnonymousAuth() {
   }
   const { data, error } = await sb.auth.signInAnonymously();
   if (error || !data.user) {
+    const raw = (error?.message || '').toLowerCase();
+    if (raw.includes('anonymous sign-ins are disabled') || raw.includes('anonymous')) {
+      throw new Error(
+        'Chưa bật đăng nhập ẩn danh cho học sinh. Vào Supabase Dashboard → Authentication → Sign In / Providers → bật "Enable Anonymous Sign-Ins" → Save rồi thử lại nhé!'
+      );
+    }
     throw new Error(
       error?.message ||
         'Không thể khởi tạo phiên học sinh. Vui lòng bật Anonymous Sign-Ins trong Supabase Authentication.'
@@ -498,8 +504,33 @@ export async function submitClickEvent(
 // REALTIME SUBSCRIPTIONS (TỐI ƯU HẠN MỨC FREE PLAN!)
 // -----------------------------------------------------------------------------
 
+// Active room broadcast channels reused for instant low-latency Start/End/Replay & score nudges
+const activeTeacherBroadcastChannels = new Map<string, ReturnType<NonNullable<typeof supabase>['channel']>>();
+const activeStudentBroadcastChannels = new Map<string, ReturnType<NonNullable<typeof supabase>['channel']>>();
+
+export function broadcastRoomUpdate(room: DbRoomRow) {
+  const ch = activeTeacherBroadcastChannels.get(room.id);
+  if (!ch) return;
+  ch.send({
+    type: 'broadcast',
+    event: 'room_update',
+    payload: { room },
+  }).catch(() => {});
+}
+
+export function broadcastScoreNudge(roomId: string) {
+  const ch = activeStudentBroadcastChannels.get(roomId);
+  if (!ch) return;
+  ch.send({
+    type: 'broadcast',
+    event: 'score_changed',
+    payload: { roomId, ts: Date.now() },
+  }).catch(() => {});
+}
+
 /**
- * Teacher subscribes to rooms + players for real-time 25-student lobby & TOP 5 live leaderboard.
+ * Teacher subscribes to rooms + players for real-time 25-student lobby & TOP 5 live leaderboard,
+ * and opens the shared broadcast channel to nudge students on Start/End/Replay and receive score nudges.
  */
 export function subscribeTeacherRoom(
   roomId: string,
@@ -507,6 +538,7 @@ export function subscribeTeacherRoom(
     onRoomChange: (room: DbRoomRow) => void;
     onPlayerUpsert: (player: DbPlayerRow) => void;
     onPlayerDelete: (playerId: string) => void;
+    onScoreNudge?: () => void;
   }
 ) {
   const sb = requireClient();
@@ -543,13 +575,23 @@ export function subscribeTeacherRoom(
     )
     .subscribe();
 
+  const signalChannel = sb
+    .channel(`room-sync-${roomId}`, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'score_changed' }, () => {
+      handlers.onScoreNudge?.();
+    })
+    .subscribe();
+  activeTeacherBroadcastChannels.set(roomId, signalChannel);
+
   return () => {
+    activeTeacherBroadcastChannels.delete(roomId);
+    sb.removeChannel(signalChannel);
     sb.removeChannel(channel);
   };
 }
 
 /**
- * Student subscribes ONLY to the tiny `rooms` row during gameplay.
+ * Student subscribes ONLY to the tiny `rooms` row + instant broadcast signal during gameplay.
  * `subscribeFriends` is enabled ONLY while in LOBBY so students NEVER receive
  * 25x live score fan-out messages during active play! (Saves Supabase Free Plan quota!)
  */
@@ -592,7 +634,20 @@ export function subscribeStudentRoom(
 
   channel.subscribe();
 
+  const signalChannel = sb
+    .channel(`room-sync-${roomId}`, { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'room_update' }, (msg) => {
+      const room = (msg?.payload as { room?: DbRoomRow } | undefined)?.room;
+      if (room && room.id === roomId) {
+        handlers.onRoomChange(room);
+      }
+    })
+    .subscribe();
+  activeStudentBroadcastChannels.set(roomId, signalChannel);
+
   return () => {
+    activeStudentBroadcastChannels.delete(roomId);
+    sb.removeChannel(signalChannel);
     sb.removeChannel(channel);
   };
 }
