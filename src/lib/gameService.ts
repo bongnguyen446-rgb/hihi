@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { supabase, isSupabaseConfigured, isDashboardUrlMistake } from './supabaseClient';
 import {
   computeRankedStudents,
   generateRoundSchedule,
@@ -72,6 +72,11 @@ export interface JoinRoomResult {
 }
 
 function requireClient() {
+  if (isDashboardUrlMistake) {
+    throw new Error(
+      'VITE_SUPABASE_URL đang là link Dashboard (supabase.com/dashboard/...). Hãy đổi sang Project URL dạng https://<ma-du-an>.supabase.co trong Project Settings → API.'
+    );
+  }
   if (!supabase || !isSupabaseConfigured) {
     throw new Error('SUPABASE_NOT_CONFIGURED');
   }
@@ -166,6 +171,9 @@ export async function ensureStudentAnonymousAuth() {
 
 function mapAuthErrorMessage(rawMessage: string): string {
   const msg = rawMessage.toLowerCase();
+  if (msg.includes('404') || msg.includes('not found') || msg.includes('requested path is invalid')) {
+    return 'Lỗi 404 từ Supabase: Kiểm tra lại VITE_SUPABASE_URL (phải có dạng https://<ma-du-an>.supabase.co, không dư đường dẫn phía sau) và đảm bảo đã chạy supabase/schema.sql.';
+  }
   if (msg.includes('email not confirmed')) {
     return 'Email chưa được xác thực trên Supabase. Vào Authentication → Users → bật xác thực email (hoặc xóa user tạo lại và tích "Auto Confirm User").';
   }

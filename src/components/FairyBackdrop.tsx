@@ -1,12 +1,18 @@
 import React, { useMemo } from 'react';
+import meadowBg from '../assets/images/fairy_meadow_bg_1797872371582.jpg';
+import robotWave from '../assets/images/robot_mascot_wave_1797872370589.jpg';
+import robotCheer from '../assets/images/robot_mascot_cheer_1797872371601.jpg';
+import studentAvatar from '../assets/images/role_student_avatar_1797872372499.jpg';
+import teacherAvatar from '../assets/images/role_teacher_avatar_1797872372948.jpg';
+import celebrationBg from '../assets/images/celebration_stage_bg_1797872374488.jpg';
 
 export const ASSET_PATHS = {
-  meadowBg: '/src/assets/images/fairy_meadow_bg_1797872371582.jpg',
-  robotWave: '/src/assets/images/robot_mascot_wave_1797872370589.jpg',
-  robotCheer: '/src/assets/images/robot_mascot_cheer_1797872371601.jpg',
-  studentAvatar: '/src/assets/images/role_student_avatar_1797872372499.jpg',
-  teacherAvatar: '/src/assets/images/role_teacher_avatar_1797872372948.jpg',
-  celebrationBg: '/src/assets/images/celebration_stage_bg_1797872374488.jpg',
+  meadowBg,
+  robotWave,
+  robotCheer,
+  studentAvatar,
+  teacherAvatar,
+  celebrationBg,
 };
 
 interface Props {
