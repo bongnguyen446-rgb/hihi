@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  broadcastPlayerNudge,
   broadcastRoomUpdate,
   broadcastScoreNudge,
   buildRoomSnapshot,
@@ -10,6 +11,7 @@ import {
   fetchLatestTeacherRoom,
   fetchRoomById,
   fetchRoomPlayers,
+  fetchRoomPlayersOrNull,
   fetchRoundById,
   fetchServerClockOffsetMs,
   getCurrentSession,
@@ -286,9 +288,13 @@ export default function App() {
       if (role === 'teacher') {
         audioEngine.speakVi('Chúc mừng các siêu nhí công nghệ!', { force: true });
         // Fetch final authoritative leaderboard immediately and once more after 1.2s for last in-flight clicks
-        fetchRoomPlayers(roomRow.id).then(setPlayerRows).catch(() => {});
+        fetchRoomPlayersOrNull(roomRow.id)
+          .then((rows) => { if (rows !== null) setPlayerRows(rows); })
+          .catch(() => {});
         window.setTimeout(() => {
-          fetchRoomPlayers(roomRow.id).then(setPlayerRows).catch(() => {});
+          fetchRoomPlayersOrNull(roomRow.id)
+            .then((rows) => { if (rows !== null) setPlayerRows(rows); })
+            .catch(() => {});
         }, 1200);
         // Teacher commits authoritative ENDED status to DB once so late joiners see ENDED
         if (roomRow.status !== 'ENDED' && teacherAutoEndedRoundRef.current !== roundKey) {
@@ -322,9 +328,14 @@ export default function App() {
     const roomId = roomRow.id;
     let nudgeTimer: number | null = null;
     const refreshPlayers = () => {
-      fetchRoomPlayers(roomId)
+      fetchRoomPlayersOrNull(roomId)
         .then((latest) => {
-          setPlayerRows(latest);
+          if (latest !== null) {
+            setPlayerRows((prev) => {
+              if (latest.length > prev.length) audioEngine.playPlayerJoin();
+              return latest;
+            });
+          }
         })
         .catch(() => {});
     };
@@ -352,12 +363,12 @@ export default function App() {
         setPlayerRows((prev) => prev.filter((p) => p.id !== playerId));
       },
       onScoreNudge: () => {
-        // Throttled authoritative refetch from PostgreSQL when a student scores
+        // Throttled authoritative refetch from PostgreSQL when a student joins/leaves/scores
         if (nudgeTimer !== null) return;
         nudgeTimer = window.setTimeout(() => {
           nudgeTimer = null;
           refreshPlayers();
-        }, 180);
+        }, 140);
       },
     });
 
@@ -367,20 +378,20 @@ export default function App() {
     };
   }, [role, roomRow?.id, hydrateRound]);
 
-  // Reliable teacher leaderboard fallback sync so scores always jump live & match final podium even if Realtime drops
+  // Reliable teacher lobby & leaderboard fallback sync so joins/leaves/scores always match PostgreSQL even if Realtime drops
   useEffect(() => {
     if (role !== 'teacher' || !roomRow?.id || !isSupabaseConfigured) return;
     const roomId = roomRow.id;
     const intervalMs =
       effectivePhase === 'PLAYING' || effectivePhase === 'COUNTDOWN' ? 1000 :
-      effectivePhase === 'LOBBY' ? 1500 :
-      3000;
+      effectivePhase === 'LOBBY' ? 1000 :
+      2500;
 
     let cancelled = false;
     const syncLeaderboard = async () => {
       if (cancelled) return;
-      const latestPlayers = await fetchRoomPlayers(roomId);
-      if (cancelled) return;
+      const latestPlayers = await fetchRoomPlayersOrNull(roomId);
+      if (cancelled || latestPlayers === null) return;
       setPlayerRows((prev) => {
         if (
           prev.length === latestPlayers.length &&
@@ -389,6 +400,7 @@ export default function App() {
             return (
               np &&
               p.id === np.id &&
+              p.machine_number === np.machine_number &&
               p.score === np.score &&
               p.correct_count === np.correct_count &&
               p.wrong_count === np.wrong_count &&
@@ -399,7 +411,6 @@ export default function App() {
         ) {
           return prev;
         }
-        // Play join chime if a new student appeared via fallback poll
         if (latestPlayers.length > prev.length) {
           audioEngine.playPlayerJoin();
         }
@@ -715,6 +726,7 @@ export default function App() {
   const handleStudentLeave = useCallback(async () => {
     if (roomRow?.id) {
       await leaveRoom(roomRow.id).catch(() => {});
+      broadcastPlayerNudge(roomRow.id);
     }
     try {
       sessionStorage.removeItem(STUDENT_ROOM_STORAGE_KEY);

@@ -294,7 +294,7 @@ export async function fetchRoomById(roomId: string): Promise<DbRoomRow | null> {
   return data as DbRoomRow;
 }
 
-export async function fetchRoomPlayers(roomId: string): Promise<DbPlayerRow[]> {
+export async function fetchRoomPlayersOrNull(roomId: string): Promise<DbPlayerRow[] | null> {
   const sb = requireClient();
   const { data, error } = await sb
     .from('players')
@@ -303,8 +303,13 @@ export async function fetchRoomPlayers(roomId: string): Promise<DbPlayerRow[]> {
     .order('correct_count', { ascending: false })
     .order('wrong_count', { ascending: true })
     .order('machine_number', { ascending: true });
-  if (error || !data) return [];
+  if (error || !data) return null;
   return data as DbPlayerRow[];
+}
+
+export async function fetchRoomPlayers(roomId: string): Promise<DbPlayerRow[]> {
+  const rows = await fetchRoomPlayersOrNull(roomId);
+  return rows ?? [];
 }
 
 export async function fetchRoundById(roundId: string): Promise<DbRoundRow | null> {
@@ -528,9 +533,19 @@ export function broadcastScoreNudge(roomId: string) {
   }).catch(() => {});
 }
 
+export function broadcastPlayerNudge(roomId: string) {
+  const ch = activeStudentBroadcastChannels.get(roomId);
+  if (!ch) return;
+  ch.send({
+    type: 'broadcast',
+    event: 'player_changed',
+    payload: { roomId, ts: Date.now() },
+  }).catch(() => {});
+}
+
 /**
  * Teacher subscribes to rooms + players for real-time 25-student lobby & TOP 5 live leaderboard,
- * and opens the shared broadcast channel to nudge students on Start/End/Replay and receive score nudges.
+ * and opens the shared broadcast channel to nudge students on Start/End/Replay and receive join/score nudges.
  */
 export function subscribeTeacherRoom(
   roomId: string,
@@ -573,14 +588,25 @@ export function subscribeTeacherRoom(
         if (oldId) handlers.onPlayerDelete(oldId);
       }
     )
-    .subscribe();
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        handlers.onScoreNudge?.();
+      }
+    });
 
   const signalChannel = sb
     .channel(`room-sync-${roomId}`, { config: { broadcast: { self: false } } })
     .on('broadcast', { event: 'score_changed' }, () => {
       handlers.onScoreNudge?.();
     })
-    .subscribe();
+    .on('broadcast', { event: 'player_changed' }, () => {
+      handlers.onScoreNudge?.();
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        handlers.onScoreNudge?.();
+      }
+    });
   activeTeacherBroadcastChannels.set(roomId, signalChannel);
 
   return () => {
@@ -642,7 +668,18 @@ export function subscribeStudentRoom(
         handlers.onRoomChange(room);
       }
     })
-    .subscribe();
+    .subscribe((status) => {
+      // Immediately notify teacher that this student is in the room!
+      if (status === 'SUBSCRIBED') {
+        signalChannel
+          .send({
+            type: 'broadcast',
+            event: 'player_changed',
+            payload: { roomId, ts: Date.now() },
+          })
+          .catch(() => {});
+      }
+    });
   activeStudentBroadcastChannels.set(roomId, signalChannel);
 
   return () => {
