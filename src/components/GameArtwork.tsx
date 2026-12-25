@@ -1,5 +1,5 @@
 import React from 'react';
-import { GameItemKey } from '../../shared/gameTypes';
+import { GameItemKey, getAnimalMetaByName } from '../../shared/gameTypes';
 
 interface Props {
   itemKey: GameItemKey;
@@ -683,21 +683,25 @@ const FRIEND_ITEMS: GameItemKey[] = [
   'ball',
 ];
 
-export const FriendBadge: React.FC<{ avatarIndex: number; size?: number }> = ({
+export const FriendBadge: React.FC<{ avatarIndex: number; animalName?: string; size?: number }> = ({
   avatarIndex,
+  animalName,
   size = 44,
 }) => {
+  const animalMeta = animalName ? getAnimalMetaByName(animalName) : null;
   const idx = Math.abs(avatarIndex) % FRIEND_COLORS.length;
+  const bgHex = animalMeta ? animalMeta.color : FRIEND_COLORS[idx];
+  const itemKey = animalMeta ? animalMeta.itemKey : FRIEND_ITEMS[idx];
   return (
     <div
-      className="rounded-full flex items-center justify-center p-1 shadow-md border-2 border-white"
+      className="rounded-full flex items-center justify-center p-1 shadow-md border-2 border-white shrink-0"
       style={{
         width: size,
         height: size,
-        backgroundColor: `${FRIEND_COLORS[idx]}33`,
+        backgroundColor: `${bgHex}38`,
       }}
     >
-      <GameArtwork itemKey={FRIEND_ITEMS[idx]} variant={idx} />
+      <GameArtwork itemKey={itemKey} variant={idx} />
     </div>
   );
 };

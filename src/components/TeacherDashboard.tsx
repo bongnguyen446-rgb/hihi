@@ -413,7 +413,7 @@ export const TeacherDashboard: React.FC<Props> = ({
                     {student ? (
                       <>
                         <div className="mb-1">
-                          <FriendBadge avatarIndex={student.avatarIndex} size={40} />
+                          <FriendBadge avatarIndex={student.avatarIndex} animalName={student.name} size={40} />
                         </div>
                         <span
                           className={`text-xs xl:text-sm font-black leading-tight max-w-full truncate px-1 ${

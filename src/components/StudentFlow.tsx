@@ -33,7 +33,7 @@ interface Props {
   onToggleMute: () => void;
   onVolumeChange: (v: number) => void;
   onLookupRoom: (code: string) => void;
-  onJoinRoom: (code: string, studentName: string) => void;
+  onJoinRoom: (code: string) => void;
   onLeaveRoom: () => void;
   onClickItem: (itemId: string) => Promise<ClickAckPayload | null>;
   onHome: () => void;
@@ -64,7 +64,6 @@ export const StudentFlow: React.FC<Props> = ({
   onHome,
 }) => {
   const [roomCode, setRoomCode] = useState(initialRoomCode);
-  const [nameInput, setNameInput] = useState(studentName || '');
   const [countdownNum, setCountdownNum] = useState<number | 'GO'>(3);
 
   useEffect(() => {
@@ -79,12 +78,15 @@ export const StudentFlow: React.FC<Props> = ({
     }
   }, [roomCode, joined, onLookupRoom]);
 
-  // Speak friendly waiting prompt once entering lobby
+  // Speak friendly waiting prompt once entering lobby (with assigned cute animal name!)
   useEffect(() => {
     if (joined && snapshot?.phase === 'LOBBY') {
-      audioEngine.speakVi('Bé hãy chờ thầy cô bắt đầu trò chơi nhé!', { force: true });
+      const greeting = studentName
+        ? `Xin chào ${studentName}! Bé hãy chờ thầy cô bắt đầu trò chơi nhé!`
+        : 'Bé hãy chờ thầy cô bắt đầu trò chơi nhé!';
+      audioEngine.speakVi(greeting, { force: true });
     }
-  }, [joined, snapshot?.phase, snapshot?.roundNumber]);
+  }, [joined, snapshot?.phase, snapshot?.roundNumber, studentName]);
 
   // Drive crisp 3 - 2 - 1 - GO countdown visuals & sound
   useEffect(() => {
@@ -129,10 +131,9 @@ export const StudentFlow: React.FC<Props> = ({
     });
   }, [joined, snapshot?.phase]);
 
-  // ---- VIEW 1: SIMPLE, JOYFUL JOIN SCREEN (Only Name + Room Code!) ----
+  // ---- VIEW 1: SIMPLE, JOYFUL JOIN SCREEN (Room Code Only -> Auto Cute Animal Name!) ----
   if (!joined || !snapshot) {
-    const trimmedName = nameInput.trim();
-    const canJoin = trimmedName.length > 0 && roomCode.length >= 4 && !joining;
+    const canJoin = roomCode.length >= 4 && !joining;
 
     const handleDigit = (d: string) => {
       audioEngine.unlock();
@@ -152,7 +153,7 @@ export const StudentFlow: React.FC<Props> = ({
       if (!canJoin) return;
       audioEngine.unlock();
       audioEngine.playButtonClick();
-      onJoinRoom(roomCode, trimmedName);
+      onJoinRoom(roomCode);
     };
 
     return (
@@ -185,7 +186,7 @@ export const StudentFlow: React.FC<Props> = ({
               <div className="hidden lg:flex flex-col items-center shrink-0 w-56">
                 <div className="relative bg-white/95 rounded-3xl px-4 py-2.5 shadow-lg border-2 border-sky-200 mb-3 text-center">
                   <p className="text-sky-800 font-extrabold text-base leading-snug">
-                    Bé nhập tên và mã phòng là vào chơi ngay!
+                    Bé nhập mã phòng là nhận ngay bạn thú cưng dễ thương!
                   </p>
                   <div className="absolute left-1/2 -bottom-2.5 -translate-x-1/2 w-5 h-5 bg-white border-r-2 border-b-2 border-sky-200 rotate-45" />
                 </div>
@@ -199,44 +200,21 @@ export const StudentFlow: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Clean 2-Step Join Card */}
+              {/* Clean 1-Step Room Code Card */}
               <form
                 onSubmit={handleSubmit}
-                className="w-full max-w-md card-3d-glass rounded-[2.2rem] p-6 flex flex-col items-center gap-4"
+                className="w-full max-w-md card-3d-glass rounded-[2.2rem] p-6 md:p-7 flex flex-col items-center gap-4"
               >
-                {/* 1. Student Name */}
                 <div className="w-full text-center">
-                  <label
-                    htmlFor="student-name-input"
-                    className="text-xl font-black text-sky-900 block mb-1.5"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    1. Tên của bé
-                  </label>
-                  <input
-                    id="student-name-input"
-                    type="text"
-                    maxLength={24}
-                    autoFocus
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="Ví dụ: Bé Na, Minh Khôi..."
-                    autoComplete="off"
-                    className="w-full h-14 rounded-2xl bg-sky-50 border-[3px] border-sky-300 px-4 text-center font-black text-2xl text-sky-950 placeholder:text-sky-400 placeholder:font-bold focus:outline-none focus:border-orange-500 shadow-inner"
-                  />
-                </div>
-
-                {/* 2. Room Code */}
-                <div className="w-full text-center">
-                  <div className="flex items-center justify-center gap-2 mb-1.5">
+                  <div className="flex items-center justify-center gap-2 mb-2">
                     <span
-                      className="text-xl font-black text-sky-900"
+                      className="text-2xl font-black text-sky-900"
                       style={{ fontFamily: 'var(--font-display)' }}
                     >
-                      2. Mã phòng
+                      Nhập mã phòng
                     </span>
                     {roomCode.length >= 4 && roomLookupInfo?.found && (
-                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full tabular-nums">
                         <Users className="w-3.5 h-3.5" />
                         {roomLookupInfo.playerCount}/25
                       </span>
@@ -246,11 +224,12 @@ export const StudentFlow: React.FC<Props> = ({
                     type="text"
                     inputMode="numeric"
                     maxLength={4}
+                    autoFocus
                     value={roomCode}
                     onChange={(e) => setRoomCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="0000"
                     aria-label="Mã phòng"
-                    className="w-56 h-16 rounded-2xl bg-amber-100 border-4 border-amber-300 text-center font-black text-4xl tracking-[0.28em] text-sky-950 focus:outline-none focus:border-orange-500 tabular-nums shadow-inner"
+                    className="w-60 h-18 rounded-2xl bg-amber-100 border-4 border-amber-300 text-center font-black text-5xl tracking-[0.26em] text-sky-950 focus:outline-none focus:border-orange-500 tabular-nums shadow-inner"
                     style={{ fontFamily: 'var(--font-display)' }}
                   />
                 </div>
@@ -339,7 +318,7 @@ export const StudentFlow: React.FC<Props> = ({
                 className="btn-3d-white h-11 px-4 rounded-2xl text-sky-800 font-extrabold text-sm flex items-center gap-1.5 whitespace-nowrap"
               >
                 <LogOut className="w-4 h-4" />
-                <span>Đổi tên / phòng</span>
+                <span>Đổi phòng</span>
               </button>
             </div>
 
@@ -392,11 +371,19 @@ export const StudentFlow: React.FC<Props> = ({
                 />
               </div>
 
-              <div
-                className="bg-gradient-to-b from-yellow-300 to-amber-400 border-4 border-white rounded-2xl px-7 py-2 shadow-lg font-black text-3xl text-amber-950 max-w-xs truncate"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {studentName}
+              <div className="bg-gradient-to-b from-yellow-300 to-amber-400 border-4 border-white rounded-3xl px-6 py-2.5 shadow-xl flex items-center gap-3 max-w-sm">
+                <FriendBadge avatarIndex={snapshot.students.find((s) => s.name === studentName)?.avatarIndex ?? 0} animalName={studentName} size={52} />
+                <div className="text-left min-w-0">
+                  <div className="text-[11px] font-black uppercase tracking-wider text-amber-900/80 leading-none">
+                    Bé là bạn
+                  </div>
+                  <div
+                    className="font-black text-3xl text-amber-950 leading-tight truncate"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {studentName}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -448,7 +435,7 @@ export const StudentFlow: React.FC<Props> = ({
                             : 'bg-white border-sky-200'
                         }`}
                       >
-                        <FriendBadge avatarIndex={s.avatarIndex} size={36} />
+                        <FriendBadge avatarIndex={s.avatarIndex} animalName={s.name} size={36} />
                         <span className="font-black text-base text-sky-950 truncate max-w-[140px]">
                           {s.name}
                         </span>
@@ -579,13 +566,20 @@ export const StudentFlow: React.FC<Props> = ({
           </h1>
 
           <div className="card-3d-glass rounded-[2.2rem] px-8 py-5 flex flex-col sm:flex-row items-center gap-6">
-            <div className="flex flex-col items-center max-w-[220px]">
-              <div className="text-xs font-black uppercase text-sky-600">Tên của bé</div>
-              <div
-                className="text-3xl font-black text-sky-900 truncate max-w-full"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {studentName}
+            <div className="flex items-center gap-3 max-w-[260px]">
+              <FriendBadge
+                avatarIndex={snapshot.students.find((s) => s.name === studentName)?.avatarIndex ?? 0}
+                animalName={studentName}
+                size={48}
+              />
+              <div className="flex flex-col items-start min-w-0">
+                <div className="text-xs font-black uppercase text-sky-600">Bạn thú cưng</div>
+                <div
+                  className="text-3xl font-black text-sky-900 truncate max-w-full"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {studentName}
+                </div>
               </div>
             </div>
 

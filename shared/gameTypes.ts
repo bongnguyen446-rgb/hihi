@@ -457,6 +457,50 @@ export function computeRankedStudents(raw: Omit<StudentPublic, 'rank'>[]): Stude
   return ranked;
 }
 
+export interface CuteAnimalMeta {
+  name: string;
+  itemKey: 'rabbit' | 'cat' | 'dog' | 'duck' | 'elephant' | 'teddy';
+  color: string;
+}
+
+export const CUTE_ANIMAL_POOL: readonly CuteAnimalMeta[] = [
+  { name: 'Thỏ Trắng', itemKey: 'rabbit', color: '#ff8cc6' },
+  { name: 'Mèo Mướp', itemKey: 'cat', color: '#4ec5ff' },
+  { name: 'Cún Bông', itemKey: 'dog', color: '#ff9e4f' },
+  { name: 'Vịt Vàng', itemKey: 'duck', color: '#ffd43b' },
+  { name: 'Voi Con', itemKey: 'elephant', color: '#38bdf8' },
+  { name: 'Gấu Bông', itemKey: 'teddy', color: '#a78bfa' },
+  { name: 'Thỏ Hồng', itemKey: 'rabbit', color: '#fb7185' },
+  { name: 'Mèo Kem', itemKey: 'cat', color: '#fbbf24' },
+  { name: 'Cún Vàng', itemKey: 'dog', color: '#f59e0b' },
+  { name: 'Vịt Trắng', itemKey: 'duck', color: '#34d399' },
+  { name: 'Voi Xanh', itemKey: 'elephant', color: '#60a5fa' },
+  { name: 'Gấu Nâu', itemKey: 'teddy', color: '#f97316' },
+  { name: 'Thỏ Bông', itemKey: 'rabbit', color: '#c084fc' },
+  { name: 'Mèo Trắng', itemKey: 'cat', color: '#22d3ee' },
+  { name: 'Cún Nâu', itemKey: 'dog', color: '#fb923c' },
+  { name: 'Vịt Nhí', itemKey: 'duck', color: '#facc15' },
+  { name: 'Voi Nhỏ', itemKey: 'elephant', color: '#818cf8' },
+  { name: 'Gấu Trúc', itemKey: 'teddy', color: '#5ce679' },
+  { name: 'Thỏ Kem', itemKey: 'rabbit', color: '#f472b6' },
+  { name: 'Mèo Nhỏ', itemKey: 'cat', color: '#38bdf8' },
+  { name: 'Cún Nhí', itemKey: 'dog', color: '#fdba74' },
+  { name: 'Vịt Bông', itemKey: 'duck', color: '#fde047' },
+  { name: 'Voi Hồng', itemKey: 'elephant', color: '#f472b6' },
+  { name: 'Gấu Mật', itemKey: 'teddy', color: '#f59e0b' },
+  { name: 'Thỏ Xinh', itemKey: 'rabbit', color: '#a78bfa' },
+];
+
+export function getAnimalMetaByName(name: string): CuteAnimalMeta | null {
+  const normalized = name.trim().toLowerCase();
+  return CUTE_ANIMAL_POOL.find((a) => a.name.toLowerCase() === normalized) ?? null;
+}
+
+export function pickRandomCuteAnimalName(): string {
+  const idx = Math.floor(Math.random() * CUTE_ANIMAL_POOL.length);
+  return CUTE_ANIMAL_POOL[idx].name;
+}
+
 export function formatMachineNumber(num: number): string {
   return num.toString().padStart(2, '0');
 }

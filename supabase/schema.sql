@@ -574,10 +574,10 @@ $$;
 -- Xóa bản join_room 3 tham số cũ (nếu đã chạy trước đó) để tránh nhầm overload
 drop function if exists public.join_room(text, integer, text);
 
--- Học sinh (Anonymous Auth) vào phòng chỉ bằng TÊN và MÃ PHÒNG (tự động cấp chỗ 1..25)
+-- Học sinh (Anonymous Auth) vào phòng chỉ bằng MÃ PHÒNG (tự động cấp chỗ 1..25 và tên con vật dễ thương không trùng)
 create or replace function public.join_room(
   p_code text,
-  p_display_name text
+  p_display_name text default ''
 )
 returns jsonb
 language plpgsql
@@ -594,12 +594,19 @@ declare
   v_next_slot integer;
   v_round public.game_rounds;
   v_claimed_ids text[] := '{}';
+  v_animal_pool text[] := array[
+    'Thỏ Trắng', 'Mèo Mướp', 'Cún Bông', 'Vịt Vàng', 'Voi Con',
+    'Gấu Bông', 'Thỏ Hồng', 'Mèo Kem', 'Cún Vàng', 'Vịt Trắng',
+    'Voi Xanh', 'Gấu Nâu', 'Thỏ Bông', 'Mèo Trắng', 'Cún Nâu',
+    'Vịt Nhí', 'Voi Nhỏ', 'Gấu Trúc', 'Thỏ Kem', 'Mèo Nhỏ',
+    'Cún Nhí', 'Vịt Bông', 'Voi Hồng', 'Gấu Mật', 'Thỏ Xinh'
+  ];
+  v_picked_idx integer := 1;
+  v_candidate text;
+  v_try integer;
 begin
   if v_uid is null then
     raise exception 'UNAUTHENTICATED: Chưa khởi tạo phiên học sinh.';
-  end if;
-  if char_length(v_name) = 0 then
-    return jsonb_build_object('ok', false, 'error', 'Bé hãy nhập tên của mình trước khi vào phòng nhé!');
   end if;
 
   select * into v_room from public.rooms where code = v_clean_code;
@@ -607,10 +614,10 @@ begin
     return jsonb_build_object('ok', false, 'error', 'Mã phòng chưa đúng! Bé nhờ thầy cô kiểm tra nhé.');
   end if;
 
-  -- Khóa dòng phòng để tránh 2 học sinh cùng lấy chung 1 chỗ trống khi vào đồng thời
+  -- Khóa dòng phòng để tránh 2 học sinh cùng lấy chung 1 chỗ trống hoặc trùng tên con vật
   perform 1 from public.rooms where id = v_room.id for update;
 
-  -- Kiểm tra học sinh này đã từng vào phòng chưa (tải lại trang / mất mạng)
+  -- Kiểm tra học sinh này đã từng vào phòng chưa (tải lại trang / mất mạng -> giữ nguyên tên thú cưng & điểm)
   select * into v_existing_user
   from public.players
   where room_id = v_room.id and user_id = v_uid
@@ -619,7 +626,6 @@ begin
   if found then
     update public.players
     set
-      display_name = v_name,
       is_connected = true,
       last_seen_at = now()
     where id = v_existing_user.id
@@ -637,6 +643,25 @@ begin
 
     if v_next_slot is null then
       return jsonb_build_object('ok', false, 'error', 'Phòng thi đã đủ 25 bạn học sinh rồi!');
+    end if;
+
+    -- Ưu tiên tên con vật chưa bị trùng trong phòng; nếu trống hoặc trùng thì tự động chọn con vật khác
+    if char_length(v_name) = 0 or exists (
+      select 1 from public.players p
+      where p.room_id = v_room.id and lower(p.display_name) = lower(v_name)
+    ) then
+      v_name := v_animal_pool[((v_next_slot - 1) % array_length(v_animal_pool, 1)) + 1];
+      for v_try in 0..(array_length(v_animal_pool, 1) - 1) loop
+        v_picked_idx := ((v_next_slot - 1 + v_try) % array_length(v_animal_pool, 1)) + 1;
+        v_candidate := v_animal_pool[v_picked_idx];
+        if not exists (
+          select 1 from public.players p
+          where p.room_id = v_room.id and lower(p.display_name) = lower(v_candidate)
+        ) then
+          v_name := v_candidate;
+          exit;
+        end if;
+      end loop;
     end if;
 
     insert into public.players (

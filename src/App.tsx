@@ -683,11 +683,11 @@ export default function App() {
   }, []);
 
   const handleStudentJoin = useCallback(
-    async (code: string, name: string) => {
+    async (code: string) => {
       setJoinError(null);
       setJoining(true);
       try {
-        const res = await joinRoom(code, name);
+        const res = await joinRoom(code);
         if (!res.ok || !res.room || !res.player) {
           setJoinError(res.error || 'Không thể vào phòng. Bé thử lại nhé!');
           await handleLookupRoom(code);

@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured, isDashboardUrlMistake } from './supabas
 import {
   computeRankedStudents,
   generateRoundSchedule,
+  pickRandomCuteAnimalName,
 } from '../../shared/gameTypes';
 import type {
   ClickAckPayload,
@@ -430,15 +431,13 @@ export async function lookupRoomMachines(code: string): Promise<{
   };
 }
 
-export async function joinRoom(
-  code: string,
-  displayName: string
-): Promise<JoinRoomResult> {
+export async function joinRoom(code: string): Promise<JoinRoomResult> {
   await ensureStudentAnonymousAuth();
   const sb = requireClient();
+  const animalName = pickRandomCuteAnimalName();
   const { data, error } = await sb.rpc('join_room', {
     p_code: code,
-    p_display_name: displayName,
+    p_display_name: animalName,
   });
   if (error || !data) {
     return { ok: false, error: error?.message || 'Không thể vào phòng. Bé thử lại nhé!' };
