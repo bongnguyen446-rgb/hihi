@@ -3,6 +3,7 @@ import {
   computeRankedStudents,
   generateRoundSchedule,
   pickRandomCuteAnimalName,
+  resolveUniqueRoomAnimalNames,
 } from '../../shared/gameTypes';
 import type {
   ClickAckPayload,
@@ -103,7 +104,7 @@ export function buildScheduleFromRound(round: DbRoundRow): {
   });
 }
 
-export function dbPlayersToPublic(rows: DbPlayerRow[]): StudentPublic[] {
+export function dbPlayersToPublic(rows: DbPlayerRow[], roomCode = ''): StudentPublic[] {
   const raw = rows.map((p) => ({
     machineNumber: p.machine_number,
     name: p.display_name,
@@ -114,7 +115,8 @@ export function dbPlayersToPublic(rows: DbPlayerRow[]): StudentPublic[] {
     joinedAt: parseIsoMs(p.joined_at) ?? Date.now(),
     avatarIndex: p.avatar_index,
   }));
-  return computeRankedStudents(raw);
+  const uniqueAnimals = resolveUniqueRoomAnimalNames(raw, roomCode);
+  return computeRankedStudents(uniqueAnimals);
 }
 
 export function buildRoomSnapshot(
@@ -123,7 +125,7 @@ export function buildRoomSnapshot(
   serverNowMs: number,
   totalTargetsInSchedule = 0
 ): RoomSnapshot {
-  const ranked = dbPlayersToPublic(playerRows);
+  const ranked = dbPlayersToPublic(playerRows, room.code);
   return {
     code: room.code,
     phase: room.status,

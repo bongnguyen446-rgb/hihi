@@ -81,6 +81,7 @@ export default function App() {
 
   // Student state
   const [studentJoined, setStudentJoined] = useState(false);
+  const [studentMachineNumber, setStudentMachineNumber] = useState<number | null>(null);
   const [studentName, setStudentName] = useState('');
   const [studentScore, setStudentScore] = useState(0);
   const [studentCorrect, setStudentCorrect] = useState(0);
@@ -103,6 +104,14 @@ export default function App() {
       phase: effectivePhase,
     };
   }, [roomRow, playerRows, serverNowMs, totalTargets, effectivePhase]);
+
+  const resolvedStudentName = useMemo(() => {
+    if (studentMachineNumber !== null && snapshot) {
+      const me = snapshot.students.find((s) => s.machineNumber === studentMachineNumber);
+      if (me) return me.name;
+    }
+    return studentName;
+  }, [snapshot, studentMachineNumber, studentName]);
 
   // Sync server clock offset helper
   const refreshServerClock = useCallback(async () => {
@@ -235,6 +244,7 @@ export default function App() {
         setRole('student');
         setRoomRow(res.room);
         setStudentJoined(true);
+        setStudentMachineNumber(res.player.machine_number);
         setStudentName(res.player.display_name);
         setStudentScore(res.player.score);
         setStudentCorrect(res.player.correct_count);
@@ -696,6 +706,7 @@ export default function App() {
         await refreshServerClock();
         setRoomRow(res.room);
         setStudentJoined(true);
+        setStudentMachineNumber(res.player.machine_number);
         setStudentName(res.player.display_name);
         setStudentScore(res.player.score);
         setStudentCorrect(res.player.correct_count);
@@ -732,6 +743,8 @@ export default function App() {
       sessionStorage.removeItem(STUDENT_ROOM_STORAGE_KEY);
     } catch {}
     setStudentJoined(false);
+    setStudentMachineNumber(null);
+    setStudentName('');
     setStudentScore(0);
     setStudentCorrect(0);
     setClaimedIds(new Set());
@@ -823,7 +836,7 @@ export default function App() {
       <StudentFlow
         initialRoomCode={initialRoomCode}
         joined={studentJoined}
-        studentName={studentName}
+        studentName={resolvedStudentName}
         score={studentScore}
         correctCount={studentCorrect}
         snapshot={snapshot}

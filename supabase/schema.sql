@@ -595,12 +595,13 @@ declare
   v_round public.game_rounds;
   v_claimed_ids text[] := '{}';
   v_animal_pool text[] := array[
-    'Thỏ Trắng', 'Mèo Mướp', 'Cún Bông', 'Vịt Vàng', 'Voi Con',
-    'Gấu Bông', 'Thỏ Hồng', 'Mèo Kem', 'Cún Vàng', 'Vịt Trắng',
-    'Voi Xanh', 'Gấu Nâu', 'Thỏ Bông', 'Mèo Trắng', 'Cún Nâu',
-    'Vịt Nhí', 'Voi Nhỏ', 'Gấu Trúc', 'Thỏ Kem', 'Mèo Nhỏ',
-    'Cún Nhí', 'Vịt Bông', 'Voi Hồng', 'Gấu Mật', 'Thỏ Xinh'
+    'Thỏ Trắng', 'Mèo Cam', 'Cún Bông', 'Vịt Vàng', 'Voi Xanh',
+    'Gấu Nâu', 'Gấu Trúc', 'Cáo Nhỏ', 'Khỉ Con', 'Heo Hồng',
+    'Hổ Con', 'Sư Tử', 'Ếch Xanh', 'Chim Cánh Cụt', 'Cú Mèo',
+    'Gà Con', 'Cừu Bông', 'Bò Sữa', 'Gấu Koala', 'Chuột Hamster',
+    'Rùa Nhỏ', 'Ong Vàng', 'Hươu Sao', 'Nhím Xù', 'Cá Heo'
   ];
+  v_room_offset integer := 0;
   v_picked_idx integer := 1;
   v_candidate text;
   v_try integer;
@@ -616,6 +617,7 @@ begin
 
   -- Khóa dòng phòng để tránh 2 học sinh cùng lấy chung 1 chỗ trống hoặc trùng tên con vật
   perform 1 from public.rooms where id = v_room.id for update;
+  v_room_offset := abs(hashtext(v_room.id::text));
 
   -- Kiểm tra học sinh này đã từng vào phòng chưa (tải lại trang / mất mạng -> giữ nguyên tên thú cưng & điểm)
   select * into v_existing_user
@@ -624,8 +626,32 @@ begin
   for update;
 
   if found then
+    v_name := v_existing_user.display_name;
+    -- Nếu tên cũ nằm ngoài bộ 25 con vật mới hoặc bị trùng với bạn khác trong phòng thì đổi sang con vật chưa dùng
+    if not (v_name = any(v_animal_pool)) or exists (
+      select 1 from public.players p
+      where p.room_id = v_room.id
+        and p.id <> v_existing_user.id
+        and lower(p.display_name) = lower(v_name)
+    ) then
+      for v_try in 0..(array_length(v_animal_pool, 1) - 1) loop
+        v_picked_idx := ((v_existing_user.machine_number - 1 + v_room_offset + v_try) % array_length(v_animal_pool, 1)) + 1;
+        v_candidate := v_animal_pool[v_picked_idx];
+        if not exists (
+          select 1 from public.players p
+          where p.room_id = v_room.id
+            and p.id <> v_existing_user.id
+            and lower(p.display_name) = lower(v_candidate)
+        ) then
+          v_name := v_candidate;
+          exit;
+        end if;
+      end loop;
+    end if;
+
     update public.players
     set
+      display_name = v_name,
       is_connected = true,
       last_seen_at = now()
     where id = v_existing_user.id
@@ -645,14 +671,16 @@ begin
       return jsonb_build_object('ok', false, 'error', 'Phòng thi đã đủ 25 bạn học sinh rồi!');
     end if;
 
-    -- Ưu tiên tên con vật chưa bị trùng trong phòng; nếu trống hoặc trùng thì tự động chọn con vật khác
-    if char_length(v_name) = 0 or exists (
-      select 1 from public.players p
-      where p.room_id = v_room.id and lower(p.display_name) = lower(v_name)
-    ) then
-      v_name := v_animal_pool[((v_next_slot - 1) % array_length(v_animal_pool, 1)) + 1];
+    -- Bắt buộc chọn đúng 1 trong 25 con vật chưa bị trùng trong phòng (xáo thứ tự theo mã phòng)
+    if char_length(v_name) = 0
+       or not (v_name = any(v_animal_pool))
+       or exists (
+         select 1 from public.players p
+         where p.room_id = v_room.id and lower(p.display_name) = lower(v_name)
+       ) then
+      v_name := v_animal_pool[((v_next_slot - 1 + v_room_offset) % array_length(v_animal_pool, 1)) + 1];
       for v_try in 0..(array_length(v_animal_pool, 1) - 1) loop
-        v_picked_idx := ((v_next_slot - 1 + v_try) % array_length(v_animal_pool, 1)) + 1;
+        v_picked_idx := ((v_next_slot - 1 + v_room_offset + v_try) % array_length(v_animal_pool, 1)) + 1;
         v_candidate := v_animal_pool[v_picked_idx];
         if not exists (
           select 1 from public.players p

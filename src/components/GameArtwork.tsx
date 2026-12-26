@@ -1,5 +1,5 @@
 import React from 'react';
-import { GameItemKey, getAnimalMetaByName } from '../../shared/gameTypes';
+import { CuteAnimalIconKey, GameItemKey, getAnimalMetaByName } from '../../shared/gameTypes';
 
 interface Props {
   itemKey: GameItemKey;
@@ -683,6 +683,362 @@ const FRIEND_ITEMS: GameItemKey[] = [
   'ball',
 ];
 
+const CuteAnimalAvatar: React.FC<{ iconKey: CuteAnimalIconKey; variant?: number }> = React.memo(
+  ({ iconKey, variant = 0 }) => {
+    switch (iconKey) {
+      case 'rabbit':
+      case 'cat':
+      case 'dog':
+      case 'duck':
+      case 'elephant':
+      case 'teddy':
+        return <GameArtwork itemKey={iconKey} variant={variant} />;
+
+      case 'panda':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="30" cy="30" r="15" fill="#334155" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="90" cy="30" r="15" fill="#334155" stroke={OUTLINE} strokeWidth="4" />
+            <ellipse cx="60" cy="66" rx="40" ry="35" fill="#ffffff" stroke={OUTLINE} strokeWidth="4.5" />
+            <ellipse cx="42" cy="60" rx="11" ry="13" transform="rotate(-14 42 60)" fill="#334155" />
+            <ellipse cx="78" cy="60" rx="11" ry="13" transform="rotate(14 78 60)" fill="#334155" />
+            <circle cx="44" cy="58" r="4" fill="#ffffff" />
+            <circle cx="76" cy="58" r="4" fill="#ffffff" />
+            <circle cx="45" cy="58" r="2" fill={OUTLINE} />
+            <circle cx="75" cy="58" r="2" fill={OUTLINE} />
+            <ellipse cx="60" cy="73" rx="6.5" ry="5" fill="#334155" />
+            <path d="M52 82 Q60 88 68 82" fill="none" stroke={OUTLINE} strokeWidth="3.2" strokeLinecap="round" />
+            <ellipse cx="32" cy="76" rx="6" ry="3.5" fill="#ffb3c6" opacity="0.8" />
+            <ellipse cx="88" cy="76" rx="6" ry="3.5" fill="#ffb3c6" opacity="0.8" />
+          </svg>
+        );
+
+      case 'fox':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M22 54 L18 16 L50 38 Z" fill="#f97316" stroke={OUTLINE} strokeWidth="4.2" strokeLinejoin="round" />
+            <path d="M26 48 L24 27 L43 40 Z" fill="#fff7ed" />
+            <path d="M98 54 L102 16 L70 38 Z" fill="#f97316" stroke={OUTLINE} strokeWidth="4.2" strokeLinejoin="round" />
+            <path d="M94 48 L96 27 L77 40 Z" fill="#fff7ed" />
+            <path d="M18 64 C22 36, 44 30, 60 30 C76 30, 98 36, 102 64 C102 82, 78 96, 60 100 C42 96, 18 82, 18 64 Z" fill="#fb923c" stroke={OUTLINE} strokeWidth="4.5" strokeLinejoin="round" />
+            <path d="M19 66 C34 62, 48 70, 60 98 C72 70, 86 62, 101 66 C98 84, 76 96, 60 100 C44 96, 22 84, 19 66 Z" fill="#fff7ed" />
+            <circle cx="44" cy="58" r="5" fill={OUTLINE} />
+            <circle cx="46" cy="56" r="1.8" fill="#ffffff" />
+            <circle cx="76" cy="58" r="5" fill={OUTLINE} />
+            <circle cx="78" cy="56" r="1.8" fill="#ffffff" />
+            <ellipse cx="60" cy="88" rx="7" ry="5.5" fill={OUTLINE} />
+          </svg>
+        );
+
+      case 'monkey':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="20" cy="60" r="15" fill="#9a5d35" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="20" cy="60" r="8" fill="#fde6c4" />
+            <circle cx="100" cy="60" r="15" fill="#9a5d35" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="100" cy="60" r="8" fill="#fde6c4" />
+            <circle cx="60" cy="62" r="36" fill="#a86438" stroke={OUTLINE} strokeWidth="4.5" />
+            <path d="M60 46 C44 36, 32 48, 36 66 C30 82, 44 96, 60 96 C76 96, 90 82, 84 66 C88 48, 76 36, 60 46 Z" fill="#fde6c4" />
+            <circle cx="47" cy="60" r="5" fill={OUTLINE} />
+            <circle cx="49" cy="58" r="1.8" fill="#ffffff" />
+            <circle cx="73" cy="60" r="5" fill={OUTLINE} />
+            <circle cx="75" cy="58" r="1.8" fill="#ffffff" />
+            <circle cx="56" cy="72" r="2.2" fill={OUTLINE} />
+            <circle cx="64" cy="72" r="2.2" fill={OUTLINE} />
+            <path d="M46 80 Q60 92 74 80" fill="none" stroke={OUTLINE} strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M56 26 Q62 18 68 27" fill="none" stroke="#9a5d35" strokeWidth="5" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'pig':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M26 48 L22 20 L48 34 Z" fill="#f472b6" stroke={OUTLINE} strokeWidth="4.2" strokeLinejoin="round" />
+            <path d="M94 48 L98 20 L72 34 Z" fill="#f472b6" stroke={OUTLINE} strokeWidth="4.2" strokeLinejoin="round" />
+            <ellipse cx="60" cy="66" rx="40" ry="34" fill="#fbcfe8" stroke={OUTLINE} strokeWidth="4.5" />
+            <circle cx="42" cy="58" r="5" fill={OUTLINE} />
+            <circle cx="44" cy="56" r="1.8" fill="#ffffff" />
+            <circle cx="78" cy="58" r="5" fill={OUTLINE} />
+            <circle cx="80" cy="56" r="1.8" fill="#ffffff" />
+            <ellipse cx="60" cy="76" rx="17" ry="12" fill="#f472b6" stroke={OUTLINE} strokeWidth="3.8" />
+            <ellipse cx="53" cy="76" rx="3.4" ry="5" fill={OUTLINE} />
+            <ellipse cx="67" cy="76" rx="3.4" ry="5" fill={OUTLINE} />
+            <ellipse cx="32" cy="74" rx="6" ry="3.5" fill="#fb7185" opacity="0.55" />
+            <ellipse cx="88" cy="74" rx="6" ry="3.5" fill="#fb7185" opacity="0.55" />
+          </svg>
+        );
+
+      case 'tiger':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="28" cy="34" r="14" fill="#f59e0b" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="28" cy="34" r="7" fill="#fef3c7" />
+            <circle cx="92" cy="34" r="14" fill="#f59e0b" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="92" cy="34" r="7" fill="#fef3c7" />
+            <ellipse cx="60" cy="66" rx="39" ry="34" fill="#fbbf24" stroke={OUTLINE} strokeWidth="4.5" />
+            <path d="M54 34 L60 44 L66 34" fill="#334155" stroke={OUTLINE} strokeWidth="2.5" strokeLinejoin="round" />
+            <path d="M23 58 L35 61 M22 68 L34 69 M97 58 L85 61 M98 68 L86 69" stroke={OUTLINE} strokeWidth="4.2" strokeLinecap="round" />
+            <ellipse cx="60" cy="78" rx="18" ry="13" fill="#fffbeb" />
+            <circle cx="44" cy="58" r="5.2" fill={OUTLINE} />
+            <circle cx="46" cy="56" r="1.8" fill="#ffffff" />
+            <circle cx="76" cy="58" r="5.2" fill={OUTLINE} />
+            <circle cx="78" cy="56" r="1.8" fill="#ffffff" />
+            <path d="M54 71 L66 71 L60 78 Z" fill="#f97316" stroke={OUTLINE} strokeWidth="2.6" strokeLinejoin="round" />
+            <path d="M52 83 Q60 89 68 83" fill="none" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'lion':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="60" r="46" fill="#d97706" stroke={OUTLINE} strokeWidth="4.5" strokeDasharray="10 6" strokeLinejoin="round" />
+            <circle cx="60" cy="60" r="42" fill="#d97706" />
+            <circle cx="34" cy="34" r="11" fill="#f59e0b" stroke={OUTLINE} strokeWidth="3.5" />
+            <circle cx="86" cy="34" r="11" fill="#f59e0b" stroke={OUTLINE} strokeWidth="3.5" />
+            <circle cx="60" cy="62" r="30" fill="#fde047" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="48" cy="58" r="4.8" fill={OUTLINE} />
+            <circle cx="50" cy="56" r="1.7" fill="#ffffff" />
+            <circle cx="72" cy="58" r="4.8" fill={OUTLINE} />
+            <circle cx="74" cy="56" r="1.7" fill="#ffffff" />
+            <ellipse cx="60" cy="70" rx="7" ry="5" fill="#7c2d12" stroke={OUTLINE} strokeWidth="2.2" />
+            <path d="M52 77 Q60 83 68 77" fill="none" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'frog':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="36" cy="36" r="16" fill="#4ade80" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="84" cy="36" r="16" fill="#4ade80" stroke={OUTLINE} strokeWidth="4.2" />
+            <ellipse cx="60" cy="70" rx="42" ry="30" fill="#4ade80" stroke={OUTLINE} strokeWidth="4.5" />
+            <ellipse cx="60" cy="80" rx="28" ry="15" fill="#bbf7d0" />
+            <circle cx="36" cy="36" r="8.5" fill="#ffffff" stroke={OUTLINE} strokeWidth="2.5" />
+            <circle cx="84" cy="36" r="8.5" fill="#ffffff" stroke={OUTLINE} strokeWidth="2.5" />
+            <circle cx="37" cy="36" r="4.2" fill={OUTLINE} />
+            <circle cx="83" cy="36" r="4.2" fill={OUTLINE} />
+            <ellipse cx="32" cy="70" rx="7" ry="4" fill="#fb7185" opacity="0.65" />
+            <ellipse cx="88" cy="70" rx="7" ry="4" fill="#fb7185" opacity="0.65" />
+            <path d="M40 72 Q60 88 80 72" fill="none" stroke={OUTLINE} strokeWidth="3.8" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'penguin':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <ellipse cx="60" cy="64" rx="38" ry="40" fill="#1e293b" stroke={OUTLINE} strokeWidth="4.5" />
+            <ellipse cx="44" cy="58" rx="18" ry="22" fill="#ffffff" />
+            <ellipse cx="76" cy="58" rx="18" ry="22" fill="#ffffff" />
+            <ellipse cx="60" cy="78" rx="27" ry="22" fill="#ffffff" />
+            <circle cx="44" cy="54" r="5" fill={OUTLINE} />
+            <circle cx="46" cy="52" r="1.8" fill="#ffffff" />
+            <circle cx="76" cy="54" r="5" fill={OUTLINE} />
+            <circle cx="78" cy="52" r="1.8" fill="#ffffff" />
+            <path d="M50 64 L70 64 L60 76 Z" fill="#fb923c" stroke={OUTLINE} strokeWidth="3" strokeLinejoin="round" />
+            <ellipse cx="34" cy="66" rx="5.5" ry="3.2" fill="#ffb3c6" opacity="0.8" />
+            <ellipse cx="86" cy="66" rx="5.5" ry="3.2" fill="#ffb3c6" opacity="0.8" />
+          </svg>
+        );
+
+      case 'owl':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M22 44 L24 16 L48 34 Z" fill="#7c3aed" stroke={OUTLINE} strokeWidth="4" strokeLinejoin="round" />
+            <path d="M98 44 L96 16 L72 34 Z" fill="#7c3aed" stroke={OUTLINE} strokeWidth="4" strokeLinejoin="round" />
+            <ellipse cx="60" cy="66" rx="39" ry="36" fill="#8b5cf6" stroke={OUTLINE} strokeWidth="4.5" />
+            <ellipse cx="60" cy="82" rx="25" ry="18" fill="#ede9fe" />
+            <circle cx="42" cy="54" r="16" fill="#ffffff" stroke={OUTLINE} strokeWidth="3.8" />
+            <circle cx="78" cy="54" r="16" fill="#ffffff" stroke={OUTLINE} strokeWidth="3.8" />
+            <circle cx="44" cy="54" r="7" fill={OUTLINE} />
+            <circle cx="76" cy="54" r="7" fill={OUTLINE} />
+            <circle cx="46" cy="51" r="2.5" fill="#ffffff" />
+            <circle cx="78" cy="51" r="2.5" fill="#ffffff" />
+            <path d="M53 66 L67 66 L60 77 Z" fill="#fbbf24" stroke={OUTLINE} strokeWidth="3" strokeLinejoin="round" />
+          </svg>
+        );
+
+      case 'chick':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M52 24 C50 10, 62 12, 60 24 C66 12, 74 16, 68 28" fill="#fde047" stroke={OUTLINE} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            <ellipse cx="60" cy="66" rx="38" ry="36" fill="#fde047" stroke={OUTLINE} strokeWidth="4.5" />
+            <circle cx="44" cy="58" r="5.2" fill={OUTLINE} />
+            <circle cx="46" cy="56" r="1.8" fill="#ffffff" />
+            <circle cx="76" cy="58" r="5.2" fill={OUTLINE} />
+            <circle cx="78" cy="56" r="1.8" fill="#ffffff" />
+            <ellipse cx="60" cy="70" rx="11" ry="7.5" fill="#fb923c" stroke={OUTLINE} strokeWidth="3.2" />
+            <ellipse cx="32" cy="70" rx="6.5" ry="3.8" fill="#fb7185" opacity="0.65" />
+            <ellipse cx="88" cy="70" rx="6.5" ry="3.8" fill="#fb7185" opacity="0.65" />
+            <path d="M22 72 Q12 64 24 58" fill="#facc15" stroke={OUTLINE} strokeWidth="3.8" strokeLinecap="round" />
+            <path d="M98 72 Q108 64 96 58" fill="#facc15" stroke={OUTLINE} strokeWidth="3.8" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'sheep':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="34" r="20" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="34" cy="48" r="20" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="86" cy="48" r="20" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="34" cy="78" r="19" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="86" cy="78" r="19" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="60" cy="88" r="18" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <ellipse cx="60" cy="64" rx="28" ry="26" fill="#475569" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="49" cy="60" r="4.5" fill="#ffffff" />
+            <circle cx="71" cy="60" r="4.5" fill="#ffffff" />
+            <circle cx="50" cy="60" r="2.2" fill={OUTLINE} />
+            <circle cx="70" cy="60" r="2.2" fill={OUTLINE} />
+            <path d="M53 74 Q60 80 67 74" fill="none" stroke="#f8fafc" strokeWidth="3" strokeLinecap="round" />
+            <ellipse cx="38" cy="46" rx="18" ry="12" fill="#f8fafc" />
+            <ellipse cx="78" cy="46" rx="18" ry="12" fill="#f8fafc" />
+            <ellipse cx="60" cy="42" rx="18" ry="12" fill="#f8fafc" />
+          </svg>
+        );
+
+      case 'cow':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M36 30 Q26 12 44 22" fill="#fef08a" stroke={OUTLINE} strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M84 30 Q94 12 76 22" fill="#fef08a" stroke={OUTLINE} strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+            <ellipse cx="22" cy="48" rx="14" ry="8" transform="rotate(-18 22 48)" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <ellipse cx="98" cy="48" rx="14" ry="8" transform="rotate(18 98 48)" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4" />
+            <rect x="24" y="28" width="72" height="72" rx="30" fill="#f8fafc" stroke={OUTLINE} strokeWidth="4.5" />
+            <ellipse cx="78" cy="44" rx="16" ry="12" fill="#334155" />
+            <circle cx="44" cy="54" r="5" fill={OUTLINE} />
+            <circle cx="76" cy="54" r="5" fill={OUTLINE} />
+            <ellipse cx="60" cy="80" rx="28" ry="18" fill="#fbcfe8" stroke={OUTLINE} strokeWidth="3.8" />
+            <ellipse cx="50" cy="79" rx="3.2" ry="4.5" fill={OUTLINE} />
+            <ellipse cx="70" cy="79" rx="3.2" ry="4.5" fill={OUTLINE} />
+          </svg>
+        );
+
+      case 'koala':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="22" cy="50" r="20" fill="#94a3b8" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="22" cy="50" r="11" fill="#e2e8f0" />
+            <circle cx="98" cy="50" r="20" fill="#94a3b8" stroke={OUTLINE} strokeWidth="4.2" />
+            <circle cx="98" cy="50" r="11" fill="#e2e8f0" />
+            <ellipse cx="60" cy="64" rx="36" ry="33" fill="#cbd5e1" stroke={OUTLINE} strokeWidth="4.5" />
+            <circle cx="44" cy="58" r="5" fill={OUTLINE} />
+            <circle cx="46" cy="56" r="1.8" fill="#ffffff" />
+            <circle cx="76" cy="58" r="5" fill={OUTLINE} />
+            <circle cx="78" cy="56" r="1.8" fill="#ffffff" />
+            <ellipse cx="60" cy="70" rx="10" ry="13" fill="#334155" stroke={OUTLINE} strokeWidth="3" />
+            <ellipse cx="56" cy="65" rx="2.5" ry="3.5" fill="#94a3b8" opacity="0.7" />
+          </svg>
+        );
+
+      case 'hamster':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <circle cx="30" cy="34" r="12" fill="#f59e0b" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="30" cy="34" r="6" fill="#fda4af" />
+            <circle cx="90" cy="34" r="12" fill="#f59e0b" stroke={OUTLINE} strokeWidth="4" />
+            <circle cx="90" cy="34" r="6" fill="#fda4af" />
+            <ellipse cx="60" cy="66" rx="41" ry="34" fill="#fdba74" stroke={OUTLINE} strokeWidth="4.5" />
+            <path d="M22 72 C24 52, 42 54, 60 66 C78 54, 96 52, 98 72 C98 92, 80 99, 60 99 C40 99, 22 92, 22 72 Z" fill="#fff7ed" />
+            <circle cx="44" cy="56" r="5" fill={OUTLINE} />
+            <circle cx="46" cy="54" r="1.8" fill="#ffffff" />
+            <circle cx="76" cy="56" r="5" fill={OUTLINE} />
+            <circle cx="78" cy="54" r="1.8" fill="#ffffff" />
+            <ellipse cx="32" cy="73" rx="7" ry="4.5" fill="#fb7185" opacity="0.6" />
+            <ellipse cx="88" cy="73" rx="7" ry="4.5" fill="#fb7185" opacity="0.6" />
+            <ellipse cx="60" cy="66" rx="5" ry="3.8" fill="#fb7185" stroke={OUTLINE} strokeWidth="2.4" />
+            <path d="M54 74 Q60 79 66 74" fill="none" stroke={OUTLINE} strokeWidth="2.8" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'turtle':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <ellipse cx="62" cy="74" rx="34" ry="26" fill="#10b981" stroke={OUTLINE} strokeWidth="4.5" />
+            <path d="M40 72 Q62 56 84 72" fill="none" stroke="#047857" strokeWidth="3.5" />
+            <path d="M62 49 L62 98" stroke="#047857" strokeWidth="3.5" />
+            <ellipse cx="32" cy="94" rx="10" ry="7" fill="#6ee7b7" stroke={OUTLINE} strokeWidth="3.8" />
+            <ellipse cx="88" cy="94" rx="10" ry="7" fill="#6ee7b7" stroke={OUTLINE} strokeWidth="3.8" />
+            <circle cx="60" cy="46" r="24" fill="#6ee7b7" stroke={OUTLINE} strokeWidth="4.5" />
+            <circle cx="50" cy="42" r="4.6" fill={OUTLINE} />
+            <circle cx="51.5" cy="40.5" r="1.6" fill="#ffffff" />
+            <circle cx="70" cy="42" r="4.6" fill={OUTLINE} />
+            <circle cx="71.5" cy="40.5" r="1.6" fill="#ffffff" />
+            <path d="M52 54 Q60 61 68 54" fill="none" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" />
+          </svg>
+        );
+
+      case 'bee':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <ellipse cx="30" cy="40" rx="18" ry="12" transform="rotate(-24 30 40)" fill="#e0f2fe" stroke={OUTLINE} strokeWidth="3.8" />
+            <ellipse cx="90" cy="40" rx="18" ry="12" transform="rotate(24 90 40)" fill="#e0f2fe" stroke={OUTLINE} strokeWidth="3.8" />
+            <path d="M46 28 Q38 14 32 16" fill="none" stroke={OUTLINE} strokeWidth="4" strokeLinecap="round" />
+            <path d="M74 28 Q82 14 88 16" fill="none" stroke={OUTLINE} strokeWidth="4" strokeLinecap="round" />
+            <circle cx="32" cy="16" r="5" fill={OUTLINE} />
+            <circle cx="88" cy="16" r="5" fill={OUTLINE} />
+            <ellipse cx="60" cy="66" rx="38" ry="34" fill="#facc15" stroke={OUTLINE} strokeWidth="4.5" />
+            <rect x="26" y="74" width="68" height="9" rx="4.5" fill="#1e293b" />
+            <rect x="34" y="88" width="52" height="8" rx="4" fill="#1e293b" />
+            <circle cx="44" cy="54" r="5.5" fill={OUTLINE} />
+            <circle cx="46" cy="52" r="2" fill="#ffffff" />
+            <circle cx="76" cy="54" r="5.5" fill={OUTLINE} />
+            <circle cx="78" cy="52" r="2" fill="#ffffff" />
+            <path d="M52 63 Q60 70 68 63" fill="none" stroke={OUTLINE} strokeWidth="3.2" strokeLinecap="round" />
+            <ellipse cx="34" cy="62" rx="6" ry="3.5" fill="#fb7185" opacity="0.65" />
+            <ellipse cx="86" cy="62" rx="6" ry="3.5" fill="#fb7185" opacity="0.65" />
+          </svg>
+        );
+
+      case 'deer':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M44 34 L34 10 M38 22 L28 20 M76 34 L86 10 M82 22 L92 20" fill="none" stroke="#92400e" strokeWidth="5.5" strokeLinecap="round" />
+            <ellipse cx="24" cy="48" rx="14" ry="8" transform="rotate(-22 24 48)" fill="#d97706" stroke={OUTLINE} strokeWidth="4" />
+            <ellipse cx="96" cy="48" rx="14" ry="8" transform="rotate(22 96 48)" fill="#d97706" stroke={OUTLINE} strokeWidth="4" />
+            <ellipse cx="60" cy="68" rx="34" ry="32" fill="#f59e0b" stroke={OUTLINE} strokeWidth="4.5" />
+            <circle cx="46" cy="48" r="3.5" fill="#fef3c7" />
+            <circle cx="74" cy="48" r="3.5" fill="#fef3c7" />
+            <ellipse cx="60" cy="82" rx="19" ry="13" fill="#fef3c7" />
+            <circle cx="46" cy="64" r="5" fill={OUTLINE} />
+            <circle cx="48" cy="62" r="1.8" fill="#ffffff" />
+            <circle cx="74" cy="64" r="5" fill={OUTLINE} />
+            <circle cx="76" cy="62" r="1.8" fill="#ffffff" />
+            <ellipse cx="60" cy="76" rx="7" ry="5" fill="#7c2d12" stroke={OUTLINE} strokeWidth="2.4" />
+          </svg>
+        );
+
+      case 'hedgehog':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M16 68 L14 48 L28 40 L34 22 L52 26 L60 12 L68 26 L86 22 L92 40 L106 48 L104 68 Z" fill="#92400e" stroke={OUTLINE} strokeWidth="4.2" strokeLinejoin="round" />
+            <ellipse cx="60" cy="74" rx="36" ry="28" fill="#fde6c4" stroke={OUTLINE} strokeWidth="4.5" />
+            <circle cx="45" cy="68" r="5" fill={OUTLINE} />
+            <circle cx="47" cy="66" r="1.8" fill="#ffffff" />
+            <circle cx="75" cy="68" r="5" fill={OUTLINE} />
+            <circle cx="77" cy="66" r="1.8" fill="#ffffff" />
+            <ellipse cx="60" cy="78" rx="6" ry="4.6" fill="#451a03" />
+            <path d="M52 86 Q60 92 68 86" fill="none" stroke={OUTLINE} strokeWidth="3" strokeLinecap="round" />
+            <ellipse cx="34" cy="78" rx="5.5" ry="3.2" fill="#fda4af" opacity="0.7" />
+            <ellipse cx="86" cy="78" rx="5.5" ry="3.2" fill="#fda4af" opacity="0.7" />
+          </svg>
+        );
+
+      case 'dolphin':
+        return (
+          <svg viewBox="0 0 120 120" className="w-full h-full" aria-hidden="true">
+            <path d="M44 26 Q62 8 68 30" fill="#06b6d4" stroke={OUTLINE} strokeWidth="4.2" strokeLinejoin="round" />
+            <path d="M18 74 C22 36, 54 22, 82 36 C100 45, 108 62, 108 70 C100 72, 92 70, 88 74 C80 94, 42 102, 22 86 C18 82, 17 78, 18 74 Z" fill="#22d3ee" stroke={OUTLINE} strokeWidth="4.5" strokeLinejoin="round" />
+            <path d="M26 84 C44 92, 70 86, 82 70 C74 88, 48 96, 26 84 Z" fill="#e0f2fe" />
+            <circle cx="72" cy="54" r="5" fill={OUTLINE} />
+            <circle cx="74" cy="52" r="1.8" fill="#ffffff" />
+            <path d="M62 72 Q76 78 88 68" fill="none" stroke={OUTLINE} strokeWidth="3.2" strokeLinecap="round" />
+            <ellipse cx="58" cy="64" rx="6" ry="3.5" fill="#ffb3c6" opacity="0.75" />
+          </svg>
+        );
+    }
+  }
+);
+
+CuteAnimalAvatar.displayName = 'CuteAnimalAvatar';
+
 export const FriendBadge: React.FC<{ avatarIndex: number; animalName?: string; size?: number }> = ({
   avatarIndex,
   animalName,
@@ -691,7 +1047,6 @@ export const FriendBadge: React.FC<{ avatarIndex: number; animalName?: string; s
   const animalMeta = animalName ? getAnimalMetaByName(animalName) : null;
   const idx = Math.abs(avatarIndex) % FRIEND_COLORS.length;
   const bgHex = animalMeta ? animalMeta.color : FRIEND_COLORS[idx];
-  const itemKey = animalMeta ? animalMeta.itemKey : FRIEND_ITEMS[idx];
   return (
     <div
       className="rounded-full flex items-center justify-center p-1 shadow-md border-2 border-white shrink-0"
@@ -701,7 +1056,11 @@ export const FriendBadge: React.FC<{ avatarIndex: number; animalName?: string; s
         backgroundColor: `${bgHex}38`,
       }}
     >
-      <GameArtwork itemKey={itemKey} variant={idx} />
+      {animalMeta ? (
+        <CuteAnimalAvatar iconKey={animalMeta.iconKey} variant={idx} />
+      ) : (
+        <GameArtwork itemKey={FRIEND_ITEMS[idx]} variant={idx} />
+      )}
     </div>
   );
 };
